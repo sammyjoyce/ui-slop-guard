@@ -1,0 +1,180 @@
+/*
+ * ui-slop-guard: closed Tailwind v4 theme and base typographic floor.
+ *
+ * Drop this into a new Tailwind v4 project as the main stylesheet (or merge its
+ * @theme block into yours). It removes Tailwind's default palette, fonts, radii,
+ * shadows, easings, blurs, and animations, so stock utilities such as
+ * bg-indigo-500, shadow-2xl, animate-ping, or font-serif stop compiling and only
+ * the project's own tokens remain. Replace every value marked "Pass 1" with the
+ * tokens from the Design Plan.
+ *
+ * Spacing is left open on purpose. Tailwind's --spacing base drives p-4, gap-4,
+ * and every spacing utility; overwriting --spacing or --spacing-4 in @theme would
+ * hijack all of them. Named spacing steps live in :root as --space-* and are used
+ * as p-(--space-4) or var(--space-4).
+ */
+
+@import "tailwindcss";
+
+@theme {
+  /* Close the default namespaces. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+
+  /* Color (Pass 1: replace hue 250 with the subject's hue). Neutrals keep chroma
+     >= 0.005. Measured WCAG ratios on canvas: ink 16.96, muted 6.25, accent 5.72,
+     danger 5.82, success 5.44, line-strong 3.48 (form-control borders); accent-ink
+     on accent 5.72. Recheck every pair after changing the hue or lightness. */
+  --color-canvas: oklch(0.985 0.006 250);
+  --color-surface: oklch(0.965 0.008 250);
+  --color-line: oklch(0.9 0.01 250);
+  --color-line-strong: oklch(0.62 0.02 250);
+  --color-muted: oklch(0.48 0.02 250);
+  --color-ink: oklch(0.21 0.02 250);
+  --color-accent: oklch(0.5 0.15 250);
+  --color-accent-ink: oklch(0.985 0.006 250);
+  --color-focus: oklch(0.5 0.15 250);
+  --color-danger: oklch(0.52 0.19 27);
+  --color-success: oklch(0.5 0.12 150);
+
+  /* Type families (Pass 1: name 1 or 2 families chosen for the product; 3 at most). */
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Fluid type scale. The smallest step is 13px; body text is 16px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-xl--line-height: 1.35;
+  --text-2xl: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --text-2xl--line-height: 1.2;
+  --text-3xl: clamp(1.875rem, 1.4rem + 1.9vw, 2.75rem);
+  --text-3xl--line-height: 1.1;
+  --text-display: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.02em;
+
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0em;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.6;
+
+  /* Shape and depth: one small radius scale, two soft shadows, one blur for floating layers. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow-raised: 0 1px 2px oklch(0.21 0.02 250 / 0.06), 0 2px 6px oklch(0.21 0.02 250 / 0.05);
+  --shadow-overlay: 0 6px 24px oklch(0.21 0.02 250 / 0.14);
+  --blur-overlay: 12px;
+
+  /* Motion: ease-out with no overshoot; spin is the only built-in animation. */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-spin: spin 1s linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-24: 6rem;
+    --z-base: 0;
+    --z-sticky: 20;
+    --z-overlay: 40;
+    --z-modal: 50;
+    --z-toast: 60;
+    --banner-height: 0px;
+    --container-max: 1440px;
+    color-scheme: light;
+  }
+
+  html {
+    overflow-x: clip;
+    scroll-padding-top: calc(var(--banner-height) + var(--space-4));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    min-block-size: 100dvh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  :where(p, li, dd, blockquote, figcaption) {
+    text-wrap: pretty;
+  }
+
+  :where(p, blockquote, figcaption) {
+    max-inline-size: 70ch;
+  }
+
+  /* Instant focus ring: no transition, 2px, accent at >= 3:1 against canvas. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    transition: none;
+  }
+}
+
+/* Page container capped for ultrawide screens: stable gutters at 1920px. */
+@utility container-page {
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 48px);
+}
+
+/* Global reduced-motion floor. Decorative motion still belongs behind motion-safe:. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
