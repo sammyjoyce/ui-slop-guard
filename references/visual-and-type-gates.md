@@ -90,7 +90,7 @@ Tier: Reflex · Check: Source · Priority: 4
 
 Purple gradients and bright cyan on dark backgrounds are common generated defaults.
 
-- **Spot it.** Violet and indigo gradients, often into pink or blue (`from-purple-500 to-pink-500`, `linear-gradient` between hues 250 to 300), or bright cyan accents (`text-cyan-400`) on a near-black background.
+- **Spot it.** Gradients with purple, violet, indigo, fuchsia, pink, or cyan Tailwind stops (`from-purple-500 to-pink-500`), a `linear-gradient` with a stop at OKLCH hue 265 to 315 and chroma above 0.1 (indigo through purple), or bright cyan accents (`text-cyan-400`) on a near-black background. A blue such as OKLCH hue 250 sits outside the range.
 - **Replace with.** A palette built around the identity of the product and how people use it: custom OKLCH tokens with a hue chosen from the subject, tinted neutrals, and one accent.
 
 ### Dark mode with glowing accents (`dark-glow`)
@@ -139,7 +139,7 @@ Tier: Reflex · Check: Source · Priority: 4
 
 An unblurred shadow pushed 4px or more is the neobrutalist default that many generators reach for.
 
-- **Spot it.** A `box-shadow` with zero blur and an offset of 4px or more, such as `4px 4px 0 #000` or `shadow-[4px_4px_0_#000]`.
+- **Spot it.** A `box-shadow` with zero or no blur and an X or Y offset of 4px or more, such as `4px 4px 0 #000`, `shadow-[4px_4px_0_#000]`, the vertical `shadow-[0_4px_0_#000]`, or `shadow-[2px_6px_0_#000]`.
 - **Replace with.** A soft shadow token (`--shadow-raised`), a 1px border, or a surface step.
 - **Keep it when** the hard-shadow style is a documented choice. Record it in the design system so that later reviews skip it.
 
@@ -375,13 +375,13 @@ Monospace labels and tiny tracked capitals dress a page as technical while makin
 
 ### Single-word headline accent (`single-word-headline-accent`)
 
-Tier: Floor · Check: Source · Priority: 4
+Tier: Floor (Reflex variant: a bare `em` around a title in Read mode) · Check: Source · Priority: 4
 
 Coloring or italicizing one word of a headline is the most common generated headline tell, and a pile of font families compounds it.
 
-- **Spot it.** One word or phrase inside an `h1` to `h3` wrapped in `span`, `em`, `mark`, `strong`, `i`, or `b` to accent it with color, italic, weight, underline, or highlight; more than 3 font families loaded in the project; or display headings in Space Grotesk, Roboto, Poppins, Open Sans, or Lato alongside Inter or Geist.
+- **Spot it.** One word or phrase inside an `h1` to `h3` wrapped in `em`, `mark`, `strong`, `i`, `b`, or `u`, or in a `span` or `code` styled with color, italic, weight, underline, or highlight; more than 3 font families loaded in the project; or display headings in Space Grotesk, Roboto, Poppins, Open Sans, or Lato alongside Inter or Geist. In Read mode (`--mode read`), a bare `<em>` reports at Reflex tier, so a docs or editorial site can waive it for the titles of works.
 - **Replace with.** Headings set in one consistent style, with hierarchy from a line break or a subtitle at a smaller scale, at most 3 font families, and display typography chosen for the domain.
-- **Keep it when** the wrapper is `sr-only` text or a `br`, which add no visual accent.
+- **Keep it when** the wrapper is `sr-only` text, a `br`, or a bare `<code>` that names an API, command, or file. None of these adds a visual accent.
 
 ## Iconography and chrome
 

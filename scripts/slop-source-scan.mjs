@@ -23,11 +23,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const HEADING_RE = /^### (.+?) \(`([a-z0-9]+(?:-[a-z0-9]+)*)`\)\s*$/;
-const META_RE = /^Tier: (Floor|Reflex|Judgment) · Check: ((?:Source|Render|Judgment)(?: \+ (?:Source|Render|Judgment))*) · Priority: ([1-4])$/;
+const META_RE = /^Tier: (Floor|Reflex|Judgment)(?: \(Reflex variant: ([^)]+)\))? · Check: ((?:Source|Render|Judgment)(?: \+ (?:Source|Render|Judgment))*) · Priority: ([1-4])$/;
 
 /**
  * Parse references/*.md into the pattern registry.
- * Map<id, { id, title, tier, checks, priority, spot, fix, keep, file }>
+ * Map<id, { id, title, tier, reflexVariant, checks, priority, spot, fix, keep, file }>
+ * `reflexVariant` names the narrower case of a Floor pattern that reports at Reflex tier.
  */
 export function loadRegistry(skillDir = SKILL_DIR) {
   const refDir = path.join(skillDir, "references");
@@ -53,12 +54,14 @@ export function loadRegistry(skillDir = SKILL_DIR) {
         const line = body.find((l) => l.startsWith(`- **${label}`));
         return line ? line.replace(/^- \*\*[^*]+\*\*\s*/, "").trim() : "";
       };
+      if (meta[2] && meta[1] !== "Floor") errors.push(`${name}:${j + 1} ${id}: only a Floor pattern can name a Reflex variant`);
       const entry = {
         id,
         title,
         tier: meta[1],
-        checks: meta[2].split(" + "),
-        priority: Number(meta[3]),
+        reflexVariant: meta[2] ?? null,
+        checks: meta[3].split(" + "),
+        priority: Number(meta[4]),
         spot: field("Spot it."),
         fix: field("Replace with."),
         keep: field("Keep it when"),
@@ -103,20 +106,35 @@ export function globToRegExp(glob) {
   return new RegExp(`^${src}${glob.endsWith("/") ? ".*" : "(?:/.*)?"}$`);
 }
 
+/** A pattern id can be waived when it is Reflex or Judgment, or Floor with a Reflex variant. */
+export function isWaivable(entry) {
+  return entry.tier !== "Floor" || Boolean(entry.reflexVariant);
+}
+
+/** Normalize a stored log `target` to a project-relative POSIX path, or null for project-wide. */
+export function normalizeTarget(target) {
+  if (!target) return null;
+  const t = String(target).replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+  return t === "" || t === "." ? null : t;
+}
+
 /**
- * Collect waivers from DESIGN.md (`slop-allow: <id> <reason>`), .slop/ignore.json
- * (`allow`), and the newest .slop/log.json entry (`waivers`). Floor gates and unknown
- * ids are rejected: Floor is never waivable.
+ * Collect waivers. DESIGN.md (`slop-allow: <id> <reason>`) and .slop/ignore.json (`allow`)
+ * apply project-wide. In .slop/log.json, the newest entry for each `target` contributes its
+ * waivers: an entry without a target applies project-wide, and an entry with a target applies
+ * only to files inside that path. A build on one route therefore keeps another route's waivers.
+ * Unknown ids and pure Floor ids are rejected; `findWaiver` never waives a Floor-tier finding.
+ * Returns { waivers: [{ id, reason, source, scope }], rejected, ignorePaths, strictTokens }.
  */
 export function loadProjectConfig(root, registry) {
-  const allowed = new Map();
+  const waivers = [];
   const rejected = [];
-  const offer = (id, reason, source) => {
+  const offer = (id, reason, source, scope = null) => {
     const entry = registry.get(id);
     if (!entry) return rejected.push({ id, source, why: "unknown pattern id" });
-    if (entry.tier === "Floor") return rejected.push({ id, source, why: "Floor gates are never waivable" });
+    if (!isWaivable(entry)) return rejected.push({ id, source, why: "Floor gates are never waivable" });
     if (!reason || !reason.trim()) return rejected.push({ id, source, why: "waiver needs a written reason" });
-    allowed.set(id, { reason: reason.trim(), source });
+    waivers.push({ id, reason: reason.trim(), source, scope });
   };
 
   const designPath = path.join(root, "DESIGN.md");
@@ -128,15 +146,28 @@ export function loadProjectConfig(root, registry) {
   const ignore = readJson(path.join(root, ".slop", "ignore.json"), {});
   for (const [id, reason] of Object.entries(ignore.allow ?? {})) offer(id, reason, ".slop/ignore.json");
   const log = readJson(path.join(root, ".slop", "log.json"), { entries: [] });
-  const last = log.entries?.at(-1);
-  for (const w of last?.waivers ?? []) offer(w.id, w.reason, ".slop/log.json");
+  const newestByTarget = new Map();
+  for (const e of log.entries ?? []) newestByTarget.set(normalizeTarget(e.target), e);
+  for (const [scope, e] of newestByTarget) {
+    for (const w of e.waivers ?? []) offer(w.id, w.reason, scope ? `.slop/log.json (${scope})` : ".slop/log.json", scope);
+  }
 
   return {
-    allowed,
+    waivers,
     rejected,
     ignorePaths: (ignore.ignorePaths ?? []).map(globToRegExp),
     strictTokens: Boolean(ignore.strictTokens),
   };
+}
+
+/**
+ * The waiver that covers `finding` at project-relative `relPath`, or null. Floor-tier findings
+ * are never waived. A scoped waiver needs a `relPath` inside its scope.
+ */
+export function findWaiver(config, finding, relPath = null) {
+  if (finding.tier === "Floor") return null;
+  const inScope = (scope) => scope === null || (relPath !== null && (relPath === scope || relPath.startsWith(`${scope}/`)));
+  return config.waivers.find((w) => w.id === finding.id && inScope(w.scope)) ?? null;
 }
 
 const PRIORITY_LABEL = {
@@ -623,6 +654,30 @@ function toHsl({ r, g, b }) {
   return { h, s, l };
 }
 const isGrayish = (c) => toHsl(c).s < 0.15;
+/** sRGB (0 to 255) to OKLCH { L, C, H }, the color space the references and theme use. */
+function toOklch({ r, g, b }) {
+  const lin = (c) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const [R, G, B] = [lin(r), lin(g), lin(b)];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return { L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, C: Math.hypot(a, bb), H: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 };
+}
+/** Any hex, rgb(), or oklch() string to OKLCH, or null. */
+function colorToOklch(s) {
+  const m = /^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+)/i.exec(s.trim());
+  if (m) {
+    const pct = (v, full) => (v.endsWith("%") ? (parseFloat(v) / 100) * full : parseFloat(v));
+    return { L: pct(m[1], 1), C: pct(m[2], 0.4), H: parseFloat(m[3]) };
+  }
+  const c = parseColor(s);
+  return c ? toOklch(c) : null;
+}
 /** Warm off-white: light, red >= green >= blue, with a visible warm cast. */
 const isWarmOffWhite = ({ r, g, b }) => r >= 0xf0 && r >= g && g >= b && r - b >= 6 && r - b <= 40 && g - b >= 3;
 
@@ -740,14 +795,15 @@ const FILE_DETECTORS = [
     }
   }),
   D("ai-color-palette", (f, emit) => {
-    const violet = /^(?:from|via|to)-(?:purple|violet|indigo|fuchsia)-\d{2,3}(?:\/\d+)?$/;
+    const violet = /^(?:from|via|to)-(?:purple|violet|indigo|fuchsia|pink|cyan)-\d{2,3}(?:\/\d+)?$/;
     for (const tag of f.tags) {
       if (hasTok(tag.cls, violet) && hasTok(tag.cls, /^(?:bg-gradient-to-|bg-linear-|bg-radial|bg-conic|from-)/)) emit("ai-color-palette", tag.index, tagEvidence(tag));
       else if (f.isDark && hasPlainTok(tag.cls, /^text-cyan-(?:300|400)$/)) emit("ai-color-palette", tag.index, `cyan accent on near-black: ${tagEvidence(tag)}`);
     }
+    // OKLCH hue 265 to 315 is indigo through purple. The closed theme's default accent sits at 250.
     for (const m of f.find(/linear-gradient\(((?:[^()]|\([^()]*\))*)\)/g)) {
-      const colors = [...m[1].matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi)].map((c) => parseColor(c[0])).filter(Boolean);
-      if (colors.length >= 2 && colors.some((c) => { const h = toHsl(c); return h.h >= 245 && h.h <= 300 && h.s > 0.4; })) emit("ai-color-palette", m.index, clip(m[0]));
+      const stops = [...m[1].matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)|oklch\([^)]*\)/gi)].map((c) => colorToOklch(c[0])).filter(Boolean);
+      if (stops.length >= 2 && stops.some(({ C, H }) => C > 0.1 && H >= 265 && H <= 315)) emit("ai-color-palette", m.index, clip(m[0]));
     }
   }),
   D("dark-glow", (f, emit) => {
@@ -799,8 +855,9 @@ const FILE_DETECTORS = [
         if (blur === 0 && Math.max(Math.abs(x), Math.abs(y)) >= 4) emit("hard-offset-shadow", m.index, clip(m[0]));
       }
     }
-    for (const m of f.find(/shadow-\[(-?\d+)px_(-?\d+)px_0(?:px)?[_\]]/g)) {
-      if (Math.max(Math.abs(+m[1]), Math.abs(+m[2])) >= 4) emit("hard-offset-shadow", m.index, m[0]);
+    // shadow-[X_Y_0_color] or shadow-[X_Y_color] (no blur); either offset may carry the 4px.
+    for (const m of f.find(/shadow-\[(-?[\d.]+)(?:px)?_(-?[\d.]+)(?:px)?_(?:0(?:px)?(?=[_\]])|(?=[#a-z]))/g)) {
+      if (Math.max(Math.abs(parseFloat(m[1])), Math.abs(parseFloat(m[2]))) >= 4) emit("hard-offset-shadow", m.index, m[0]);
     }
   }),
   D("border-accent-on-rounded", (f, emit) => {
@@ -994,16 +1051,20 @@ const FILE_DETECTORS = [
       if (/(?:^|[\s,])(?:th|label|caption|legend)\b/.test(block.selector) && /font-family\s*:[^;]*(?:mono|Courier|Consolas|Menlo)/i.test(b)) emit("monospace-and-tracked-caps-costume", block.index, `${block.selector} set in monospace`);
     }
   }),
-  D("single-word-headline-accent", (f, emit) => {
+  D("single-word-headline-accent", (f, emit, ctx) => {
     for (const tag of f.tags) {
       if (!/^h[1-3]$/.test(tag.name)) continue;
       const inner = innerOf(f, tag, 800);
-      for (const m of inner.matchAll(/<(span|em|mark|strong|i|b|u)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
+      for (const m of inner.matchAll(/<(span|code|em|mark|strong|i|b|u)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
         if (/sr-only|visually-hidden/.test(m[2])) continue;
-        const accent = m[1] !== "span" || /(?:text-|italic|font-|underline|decoration|bg-|gradient|from-|style=|accent|highlight|brand|color)/.test(m[2]);
+        const decorated = /(?:text-|italic|font-|underline|decoration|bg-|gradient|from-|style=|accent|highlight|brand|color)/.test(m[2]);
+        // A bare <code> names an API or command; span and code count only when styled.
+        const accent = decorated || (m[1] !== "span" && m[1] !== "code");
         const rest = stripTags(inner.replace(m[0], " "));
         if (accent && /\p{L}/u.test(rest) && /\p{L}/u.test(stripTags(m[3]))) {
-          emit("single-word-headline-accent", tag.index, `<${tag.name}> accents "${clip(stripTags(m[3]), 40)}" with <${m[1]}${clip(m[2], 60)}>`);
+          // Reflex variant: a bare <em> around a title in Read mode.
+          const titleEm = ctx.mode === "read" && m[1] === "em" && !decorated;
+          emit("single-word-headline-accent", tag.index, `<${tag.name}> accents "${clip(stripTags(m[3]), 40)}" with <${m[1]}${clip(m[2], 60)}>`, titleEm ? "Reflex" : undefined);
           break;
         }
       }
@@ -1407,7 +1468,7 @@ const FILE_DETECTORS = [
     if (sentences >= 6 && dashed / sentences > 0.5) emit("em-dash-overuse", first, `em dashes in ${dashed} of ${sentences} sentences`);
   }),
   D("marketing-buzzword", (f, emit) => {
-    const re = /\b(?:supercharg\w*|world[- ]class|enterprise[- ]grade|next[- ]gen(?:eration)?|cutting[- ]edge|game[- ]chang\w*|best[- ]in[- ]class|state[- ]of[- ]the[- ]art|revolutioni[sz]\w*|revolutionary|unleash\w*|turbocharg\w*|blazing(?:ly)?[- ]fast|10x your|take [\w ]{1,20} to the next level|all[- ]in[- ]one platform)\b/i;
+    const re = /\b(?:supercharg\w*|world[- ]class|enterprise[- ]grade|next[- ]gen(?:eration)?|cutting[- ]edge|game[- ]chang\w*|best[- ]in[- ]class|state[- ]of[- ]the[- ]art|revolutioni[sz]\w*|revolutionary|unleash\w*|turbocharg\w*|blazing(?:ly)?[- ]fast|10x your|take [\w ]{1,20} to the next level|all[- ]in[- ]one platform|seamless\w*|unlock\w*|reshap\w*|empower\w*|frictionless\w*)\b/i;
     for (const seg of f.copy) {
       const m = re.exec(seg.text);
       if (m) emit("marketing-buzzword", seg.index, `"${m[0]}" in "${clip(seg.text, 80)}"`);
@@ -1703,30 +1764,34 @@ export function scanProject(target, { root, registry, strictTokens = false, mode
   const ctx = { strictTokens: strictTokens || config.strictTokens, mode, facts };
   const hits = [];
   const seen = new Set();
-  const push = (allowed, id, f, index, evidence) => {
+  // `tier` overrides the registry tier only for a Floor pattern's declared Reflex variant.
+  const push = (allowed, id, f, index, evidence, tier) => {
     if (!allowed.includes(id)) throw new Error(`detector for [${allowed.join(", ")}] emitted undeclared id ${id}`);
+    const entry = registry.get(id);
+    if (tier && tier !== entry.tier && !(tier === "Reflex" && entry.reflexVariant)) throw new Error(`detector emitted ${id} at tier ${tier}, which its reference does not declare`);
     const line = f.lineOf(index);
     const key = `${id}|${f.rel}|${line}`;
     if (seen.has(key)) return;
     seen.add(key);
-    hits.push({ id, file: f, index, line, evidence });
+    hits.push({ id, tier: tier ?? entry.tier, file: f, index, line, evidence });
   };
   for (const f of files) {
-    for (const d of FILE_DETECTORS) d.run(f, (id, index, evidence) => push(d.ids, id, f, index, evidence), ctx);
+    for (const d of FILE_DETECTORS) d.run(f, (id, index, evidence, tier) => push(d.ids, id, f, index, evidence, tier), ctx);
   }
   for (const d of PROJECT_DETECTORS) d.run(files, (id, f, index, evidence) => push(d.ids, id, f, Math.max(0, index), evidence), ctx, hits);
 
   const findings = [];
   const waived = new Map();
   for (const h of hits) {
-    if (config.allowed.has(h.id)) {
-      const w = waived.get(h.id) ?? { id: h.id, count: 0, ...config.allowed.get(h.id) };
+    const waiver = findWaiver(config, h, h.file.rel);
+    if (waiver) {
+      const key = `${h.id}|${waiver.source}`;
+      const w = waived.get(key) ?? { id: h.id, count: 0, reason: waiver.reason, source: waiver.source };
       w.count++;
-      waived.set(h.id, w);
+      waived.set(key, w);
       continue;
     }
-    const tier = registry.get(h.id).tier;
-    findings.push(makeFinding(registry, h.id, { check: tier === "Judgment" ? "judgment call" : "source check", location: h.file.rel, line: h.line, evidence: h.evidence }));
+    findings.push(makeFinding(registry, h.id, { tier: h.tier, check: h.tier === "Judgment" ? "judgment call" : "source check", location: h.file.rel, line: h.line, evidence: h.evidence }));
   }
   return { files: files.length, findings: sortFindings(findings), waived: [...waived.values()], rejected: config.rejected, strictTokens: ctx.strictTokens };
 }

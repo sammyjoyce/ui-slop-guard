@@ -11,6 +11,8 @@ import {
   loadRegistry,
   findProjectRoot,
   loadProjectConfig,
+  findWaiver,
+  normalizeTarget,
   makeFinding,
   sortFindings,
   formatReport,
@@ -70,6 +72,8 @@ const USAGE = `Usage:
     [--timeout <ms>]
     [--max <n>]
     [--root <dir>]
+    [--target <path>]   project-relative source path this URL renders;
+                        applies that target's waivers from .slop/log.json
     [--chrome <path>]
 
 Exit codes:
@@ -123,6 +127,7 @@ export function parseArgs(argv) {
     timeout: 15000,
     max: 60,
     root: null,
+    target: null,
     chrome: null,
     help: false,
   };
@@ -166,6 +171,8 @@ export function parseArgs(argv) {
       opts.max = Math.floor(n);
     } else if (arg === "--root") {
       opts.root = nextVal(i++, arg);
+    } else if (arg === "--target") {
+      opts.target = nextVal(i++, arg);
     } else if (arg === "--chrome") {
       opts.chrome = nextVal(i++, arg);
     } else {
@@ -1712,15 +1719,16 @@ export function capAndDedupeFindings(rawFindings, registry, targetUrl) {
   return sortFindings(out);
 }
 
-function applyWaivers(findings, allowed) {
+function applyWaivers(findings, config, target) {
   const kept = [];
   const waivedMap = new Map();
   for (const f of findings) {
-    const waiver = allowed.get(f.id);
+    const waiver = findWaiver(config, f, target);
     if (waiver) {
-      const cur = waivedMap.get(f.id) ?? { id: f.id, count: 0, reason: waiver.reason, source: waiver.source };
+      const key = `${f.id}|${waiver.source}`;
+      const cur = waivedMap.get(key) ?? { id: f.id, count: 0, reason: waiver.reason, source: waiver.source };
       cur.count++;
-      waivedMap.set(f.id, cur);
+      waivedMap.set(key, cur);
     } else {
       kept.push(f);
     }
@@ -1898,7 +1906,8 @@ export async function runRenderGate(opts, { skillDir = SKILL_DIR } = {}) {
   }
 
   const deduped = capAndDedupeFindings(rawFindings, registry, opts.url);
-  const { findings, waived } = applyWaivers(deduped, config.allowed);
+  const target = opts.target ? normalizeTarget(path.relative(projectRoot, path.resolve(opts.target)).split(path.sep).join("/")) : null;
+  const { findings, waived } = applyWaivers(deduped, config, target);
   const summary = summarize(findings);
   const failed = summary.Floor > 0 || (opts.failOn === "reflex" && summary.Reflex > 0);
 

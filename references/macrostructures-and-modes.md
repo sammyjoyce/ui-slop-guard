@@ -102,8 +102,9 @@ manifesto                  guided-workflow            dense-operational-console
 }
 ```
 
-- `macro` is a catalog ID. `slop-log.mjs record` rejects unknown IDs and fails when `macro` repeats one of the last 3 entries, unless the entry waives `macrostructure-monoculture` with a reason.
-- `waivers` hold Reflex or Judgment IDs only. Floor IDs are rejected. The scanners honor the newest entry's waivers.
+- `macro` is a catalog ID. `slop-log.mjs record` rejects unknown IDs. It fails when `macro` repeats one of the last 3 entries, or when the catalog row does not list `surface`, unless the entry waives `macrostructure-monoculture` with a reason.
+- `target` is the project-relative file or folder the build produced (`record --target app/pricing`). The scanners honor the newest entry for each target. An entry's waivers apply to files inside its target, and an entry without a target applies project-wide. A later build on `app/settings` leaves the `app/pricing` waivers in force. Pass `slop-render-gate.mjs --target app/pricing` to apply them to a render run.
+- `waivers` hold Reflex or Judgment IDs, or a Floor ID whose Tier line names a Reflex variant. Other Floor IDs are rejected, and a finding at Floor tier is never waived.
 - `houseStyle` lists IDs waived in 3 consecutive entries. Move each one into `DESIGN.md` as a documented choice.
 
 `.slop/ignore.json` holds standing configuration:
@@ -132,7 +133,7 @@ Tier: Reflex · Check: Judgment + Source · Priority: 3
 
 Every landing page built from the same nine-section template reads as generated, and repeating the last build's shape makes a project's pages interchangeable.
 
-- **Spot it.** Five or more template sections in one page: hero, logo bar, 3-card features, 3-step how it works, 3-tier pricing with the middle tier highlighted, testimonials, FAQ, banner CTA, footer. The scanner counts section signals per file (`How it works`, `Pricing`, `Most popular`, `Testimonials`, `FAQ`, `Trusted by`, `Ready to get started`). `slop-log.mjs record` flags a macrostructure that repeats one of the last 3 entries in `.slop/log.json`.
+- **Spot it.** Five or more template sections in one page: hero, logo bar, 3-card features, 3-step how it works, 3-tier pricing with the middle tier highlighted, testimonials, FAQ, banner CTA, footer. The scanner counts section signals per file (`How it works`, `Pricing`, `Most popular`, `Testimonials`, `FAQ`, `Trusted by`, `Ready to get started`). `slop-log.mjs record` flags a macrostructure that repeats one of the last 3 entries in `.slop/log.json`, or whose catalog row does not list the build's surface mode.
 - **Replace with.** One of the 12 named macrostructures from `slop-log.mjs suggest`, picked for the surface mode, with every section that lacks real data omitted.
 - **Keep it when** the user asks for that template by name. Log the waiver with the request quoted.
 

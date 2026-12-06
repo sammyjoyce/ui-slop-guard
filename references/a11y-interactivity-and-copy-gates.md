@@ -155,7 +155,7 @@ Tier: Reflex · Check: Source · Priority: 4
 
 Words such as "supercharge" and "world-class" promise a lot and explain nothing.
 
-- **Spot it.** "Supercharge", "world-class", "enterprise-grade", "next-generation", "cutting-edge", "game-changing", "best-in-class", "state-of-the-art", "revolutionize", "unleash", "blazing fast", and similar claims in headings and buttons.
+- **Spot it.** "Supercharge", "world-class", "enterprise-grade", "next-generation", "cutting-edge", "game-changing", "best-in-class", "state-of-the-art", "revolutionize", "unleash", "blazing fast", "seamless", "unlock", "reshape", "empower", "frictionless", and similar claims in headings and buttons.
 - **Replace with.** What people can do with the product and what gets better for them, with a number where one exists ("Close the month in 2 days instead of 6").
 
 ### Forced contrast (`aphoristic-cadence`)

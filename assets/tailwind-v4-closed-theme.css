@@ -48,7 +48,11 @@
   --color-danger: oklch(0.52 0.19 27);
   --color-success: oklch(0.5 0.12 150);
 
-  /* Type families (Pass 1: name 1 or 2 families chosen for the product; 3 at most). */
+  /* Type families (Pass 1: name 1 or 2 families chosen for the product; 3 at most).
+     When a family comes from a runtime variable, such as next/font's --font-inter,
+     declare it in a separate `@theme inline { --font-sans: var(--font-inter), ui-sans-serif, sans-serif; }`
+     block and put the font's `variable` class on <html>. Plain @theme resolves the var()
+     on :root, so a variable set lower in the tree never reaches the utilities. */
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-sans);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

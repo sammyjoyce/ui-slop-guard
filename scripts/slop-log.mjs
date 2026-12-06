@@ -12,8 +12,11 @@
  *          and least-recently-used first. The order varies per project so two projects
  *          with empty logs do not get the same first pick.
  * record   appends one build entry. It refuses (exit 1, nothing written) when the
- *          macrostructure repeats one of the last 3 entries, unless the entry waives
- *          macrostructure-monoculture with a reason. Floor gates cannot be waived (exit 2).
+ *          macrostructure repeats one of the last 3 entries, or when its catalog row does
+ *          not list the --mode surface, unless the entry waives macrostructure-monoculture
+ *          with a reason. Floor gates cannot be waived (exit 2). --target is the file or
+ *          folder the build produced; the scanners scope this entry's waivers to it, and the
+ *          newest entry per target stays in force, so builds on other routes keep theirs.
  *          A Reflex gate waived in 3 consecutive entries is reported as house style to
  *          formalize in DESIGN.md.
  *
@@ -25,7 +28,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { SKILL_DIR, loadRegistry, findProjectRoot, makeFinding, formatFinding, isEntryPoint } from "./slop-source-scan.mjs";
+import { SKILL_DIR, loadRegistry, findProjectRoot, makeFinding, formatFinding, isEntryPoint, isWaivable, normalizeTarget } from "./slop-source-scan.mjs";
 
 const RECENT_WINDOW = 3;
 const HOUSE_STYLE_RUN = 3;
@@ -120,28 +123,43 @@ function parseWaiver(spec, registry) {
   const reason = cut < 0 ? "" : spec.slice(cut + 1).trim();
   const entry = registry.get(id);
   if (!entry) throw new Error(`--waive ${id}: unknown pattern id`);
-  if (entry.tier === "Floor") throw new Error(`--waive ${id}: Floor gates are never waivable; fix the finding instead`);
+  if (!isWaivable(entry)) throw new Error(`--waive ${id}: Floor gates are never waivable; fix the finding instead`);
   if (!reason) throw new Error(`--waive ${id}: a waiver needs a reason, as in --waive ${id}:"Brand guide v3 uses it"`);
   return { id, reason };
+}
+
+/** Project-relative POSIX path of an existing file or folder inside `root`, or null. */
+function resolveTarget(root, target) {
+  if (!target) return null;
+  const abs = path.resolve(target);
+  const rel = path.relative(root, abs);
+  if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) throw new Error(`--target ${target}: must be inside the project root ${root}`);
+  if (!fs.existsSync(abs)) throw new Error(`--target ${target}: no such file or folder (give the source path the build produced, such as app/pricing)`);
+  return normalizeTarget(rel.split(path.sep).join("/"));
 }
 
 export function record({ root, macro, surface, fidelity = null, target = null, waive = [], skillDir = SKILL_DIR, now = new Date() }) {
   const catalog = loadMacrostructures(skillDir);
   const registry = loadRegistry(skillDir);
-  if (!catalog.some((m) => m.id === macro)) throw new Error(`--macro ${macro}: not in the catalog (${catalog.map((m) => m.id).join(", ")})`);
+  const macroEntry = catalog.find((m) => m.id === macro);
+  if (!macroEntry) throw new Error(`--macro ${macro}: not in the catalog (${catalog.map((m) => m.id).join(", ")})`);
   if (!SURFACES.includes(surface)) throw new Error(`--mode must be one of ${SURFACES.join(", ")}`);
   if (fidelity && !FIDELITIES.includes(fidelity)) throw new Error(`--fidelity must be one of ${FIDELITIES.join(", ")}`);
   const waivers = waive.map((w) => parseWaiver(w, registry));
+  const scope = resolveTarget(root, target);
 
   const log = readLog(root);
   const recent = log.entries.slice(-RECENT_WINDOW).map((e) => e.macro);
-  if (recent.includes(macro) && !waivers.some((w) => w.id === "macrostructure-monoculture")) {
-    const finding = makeFinding(registry, "macrostructure-monoculture", {
-      check: "source check",
-      location: path.relative(process.cwd(), logPath(root)) || logPath(root),
-      evidence: `"${macro}" repeats one of the last ${RECENT_WINDOW} builds (${recent.join(", ")})`,
-    });
-    return { recorded: false, finding };
+  const problems = [];
+  if (recent.includes(macro)) problems.push(`"${macro}" repeats one of the last ${RECENT_WINDOW} builds (${recent.join(", ")})`);
+  if (!macroEntry.surfaces.includes(surface)) {
+    const hero = surface === "operate" ? ". A persuade-first fold on an operate screen also fails dashboard-hero-banner (Floor) in the source scan" : "";
+    problems.push(`"${macro}" is listed for ${macroEntry.surfaces.join(", ")}, not ${surface}${hero}`);
+  }
+  if (problems.length && !waivers.some((w) => w.id === "macrostructure-monoculture")) {
+    const location = path.relative(process.cwd(), logPath(root)) || logPath(root);
+    const findings = problems.map((evidence) => makeFinding(registry, "macrostructure-monoculture", { check: "source check", location, evidence }));
+    return { recorded: false, findings };
   }
 
   // House style: a waiver present in this entry and the previous HOUSE_STYLE_RUN - 1 entries.
@@ -150,7 +168,7 @@ export function record({ root, macro, surface, fidelity = null, target = null, w
     .filter((w) => previous.length === HOUSE_STYLE_RUN - 1 && previous.every((e) => (e.waivers ?? []).some((x) => x.id === w.id)))
     .map((w) => w.id);
 
-  const entry = { at: now.toISOString(), macro, surface, fidelity, target, waivers, houseStyle };
+  const entry = { at: now.toISOString(), macro, surface, fidelity, target: scope, waivers, houseStyle };
   log.entries.push(entry);
   writeLog(root, { version: 1, entries: log.entries });
   return { recorded: true, entry, file: logPath(root) };
@@ -224,10 +242,10 @@ function main() {
       if (!args.macro || !args.mode) throw new Error("record needs --macro and --mode");
       const r = record({ root, macro: args.macro, surface: args.mode, fidelity: args.fidelity, target: args.target, waive: args.waive });
       if (args.json) console.log(JSON.stringify({ tool: "slop-log", command: "record", root, ...r }, null, 2));
-      else if (!r.recorded) console.log(`${formatFinding(r.finding)}\nNot recorded. Pick another macrostructure (slop-log.mjs suggest), or add --waive macrostructure-monoculture:"<reason>".`);
+      else if (!r.recorded) console.log(`${r.findings.map(formatFinding).join("\n")}\nNot recorded. Pick another macrostructure (slop-log.mjs suggest --surface ${args.mode}), or add --waive macrostructure-monoculture:"<reason>".`);
       else {
         const e = r.entry;
-        const out = [`recorded ${e.macro} (${e.surface}${e.fidelity ? `, ${e.fidelity}` : ""}) in ${path.relative(process.cwd(), r.file) || r.file}`];
+        const out = [`recorded ${e.macro} (${e.surface}${e.fidelity ? `, ${e.fidelity}` : ""})${e.target ? ` for ${e.target}` : ""} in ${path.relative(process.cwd(), r.file) || r.file}`];
         for (const w of e.waivers) out.push(`waived ${w.id}: ${w.reason}`);
         for (const id of e.houseStyle) {
           const reason = e.waivers.find((w) => w.id === id).reason;

@@ -23,7 +23,7 @@ A match is a reason to look closer, not a verdict. Judge each finding against th
 
 Every pattern carries one tier, one or more check types, and a fix priority (1 to 4).
 
-- **Floor.** Breaks use or access. The scripts reject Floor waivers. Reach zero Floor findings before you report done.
+- **Floor.** Breaks use or access. The scripts reject Floor waivers. Reach zero Floor findings before you report done. A Floor pattern whose Tier line names a Reflex variant reports that narrower case at Reflex tier.
 - **Reflex.** A generated default. Fix it, or waive it with a written reason in `DESIGN.md` (`slop-allow: <id> <reason>`) or in the build log (`--waive <id>:<reason>`).
 - **Judgment.** A craft call in context. The scanner lists candidates as judgment calls; you or the reviewer decide.
 - **Check types.** Source (visible in code), Render (needs a browser), Judgment (needs a design decision).
@@ -50,9 +50,9 @@ Run these; only their stdout enters your context. All need Node 18 or later.
 | Command | Does | Exit codes |
 | --- | --- | --- |
 | `node <skill-dir>/scripts/slop-source-scan.mjs <dir> [--strict-tokens] [--mode persuade\|operate\|read] [--json]` | Static scan of HTML, CSS, SCSS, JSX, TSX, Vue, Svelte, Astro | 0 pass, 1 Floor finding, 2 error |
-| `node <skill-dir>/scripts/slop-render-gate.mjs --url <url-or-file> [--mode persuade] [--json]` | 5 viewports, axe WCAG 2.2, geometry, reduced motion, 15-step Tab walk, screenshots in `.slop/screens/` | 0 pass, 1 Floor finding, 2 error, 3 browser tools missing |
+| `node <skill-dir>/scripts/slop-render-gate.mjs --url <url-or-file> [--mode persuade] [--target <path>] [--json]` | 5 viewports, axe WCAG 2.2, geometry, reduced motion, 15-step Tab walk, screenshots in `.slop/screens/` | 0 pass, 1 Floor finding, 2 error, 3 browser tools missing |
 | `node <skill-dir>/scripts/slop-log.mjs suggest [--surface <mode>]` | 3 macrostructures outside the last 3 builds | 0 ok, 2 error |
-| `node <skill-dir>/scripts/slop-log.mjs record --macro <id> --mode <surface> [--fidelity mockup\|prototype] [--waive <id>:<reason>]` | Appends the build to `.slop/log.json` | 0 ok, 1 macrostructure repeat, 2 error |
+| `node <skill-dir>/scripts/slop-log.mjs record --macro <id> --mode <surface> [--target <path>] [--fidelity mockup\|prototype] [--waive <id>:<reason>]` | Appends the build to `.slop/log.json` | 0 ok, 1 macrostructure repeat or surface mismatch, 2 error |
 | `node <skill-dir>/scripts/slop-source-scan.mjs --self-check` | Proves references and detectors agree | 0 ok, 1 drift |
 
 Exit 3 from the render gate means Playwright is missing. Install it in the project (`npm i -D playwright @axe-core/playwright && npx playwright install chromium`) when you may, or list the printed unverified Render checks in your report. `--fail-on reflex` makes Reflex findings fail too, for CI.
@@ -96,16 +96,18 @@ Omitted on purpose:
 1. Read `references/layout-css-and-motion-gates.md` and `references/a11y-interactivity-and-copy-gates.md`.
 2. When bootstrapping a Tailwind v4 or React/TS project, apply or adapt `<skill-dir>/assets/tailwind-v4-closed-theme.css` and `<skill-dir>/assets/eslint.slop-guard.mjs`. Replace the theme's Pass 1 values with the plan's tokens. Keep Tailwind's `--spacing` base intact: overwriting `--spacing` or `--spacing-4` in `@theme` hijacks every `p-4` and `gap-4`. Named spacing steps go in `:root` as `--space-*`, used as `p-(--space-4)`.
 3. Build with the fidelity mode in force. In Mockup mode, unbuilt controls are absent or plain text. In Prototype mode, every control changes state, routes somewhere, or shows a system-boundary message.
-4. In `redesign` mode, snapshot the wiring before the first edit, then compare after the last one:
+4. In `redesign` mode, snapshot the wiring before the first edit, then compare after the last one. The pattern covers React, Vue, Svelte, and plain HTML handlers:
 
 ```sh
-rg -n -o 'href=|onClick|onSubmit|action=|<form|<input|<select|<textarea|<h[1-6]' <ui-dirs> | sort > .slop/wiring-before.txt
+mkdir -p .slop
+WIRING='href=|onClick|onSubmit|onclick=|onsubmit=|@click|@submit|on:click|on:submit|action=|<button|<form|<input|<select|<textarea|<h[1-6]'
+rg --no-filename --no-line-number -o "$WIRING" <ui-dirs> | sort | uniq -c > .slop/wiring-before.txt
 # ...edits...
-rg -n -o 'href=|onClick|onSubmit|action=|<form|<input|<select|<textarea|<h[1-6]' <ui-dirs> | sort > .slop/wiring-after.txt
-cut -d: -f3 .slop/wiring-before.txt | sort | uniq -c; cut -d: -f3 .slop/wiring-after.txt | sort | uniq -c
+rg --no-filename --no-line-number -o "$WIRING" <ui-dirs> | sort | uniq -c > .slop/wiring-after.txt
+diff -u .slop/wiring-before.txt .slop/wiring-after.txt
 ```
 
-Every link, handler, field, and heading in the before counts is still present after, unless the user asked for its removal.
+An empty diff means every link, handler, button, field, and heading survived. Each lower count must trace to a removal the user asked for.
 
 ## Step 4. Pass 3: Gate loop
 
@@ -129,8 +131,8 @@ Fix rules:
 ## Step 5. Pass 4: Fresh-context critique, Chanel's Rule, and build stamp
 
 1. **Chanel's Rule.** Inspect the finished screen and remove one unnecessary decorative element: a border, pill, shadow, animation, or redundant label.
-2. **Fresh-context review.** If the host supports subagents, spawn a reviewer that has not seen your reasoning. Give it the 375px and 1440px screenshots from `.slop/screens/`, the Design Plan, and this brief: "Read `<skill-dir>/references/visual-and-type-gates.md` and `<skill-dir>/references/layout-css-and-motion-gates.md`. Judge the Judgment-tier patterns and cliché-bundle membership in these screenshots. Report each finding in the format below." Fix or answer each finding it returns.
-3. **Build stamp.** Run `node <skill-dir>/scripts/slop-log.mjs record --macro <id> --mode <surface> --fidelity <fidelity>` with one `--waive <id>:<reason>` per kept Reflex finding. If it reports a repeat, pick another macrostructure or waive `macrostructure-monoculture` with the user's request quoted. If it reports house style, add the printed `slop-allow` line to `DESIGN.md`.
+2. **Fresh-context review.** If the host supports subagents, spawn a reviewer that has not seen your reasoning. Give it the 375px and 1440px screenshots from `.slop/screens/`, the Design Plan, and this brief: "Read `<skill-dir>/references/macrostructures-and-modes.md`, `<skill-dir>/references/visual-and-type-gates.md`, `<skill-dir>/references/layout-css-and-motion-gates.md`, and `<skill-dir>/references/a11y-interactivity-and-copy-gates.md`. Judge the Judgment-tier patterns, the structural and copy patterns, and cliché-bundle membership in these screenshots. Report each finding in the format below." Fix or answer each finding it returns.
+3. **Build stamp.** Run `node <skill-dir>/scripts/slop-log.mjs record --macro <id> --mode <surface> --target <built-path> --fidelity <fidelity>` with one `--waive <id>:<reason>` per kept Reflex finding. The waivers then apply to files under `<built-path>`, and builds on other paths keep their own. If it reports a repeat or a surface mismatch, pick another macrostructure or waive `macrostructure-monoculture` with the user's request quoted. If it reports house style, add the printed `slop-allow` line to `DESIGN.md`.
 4. **Report.** List every remaining, fixed, waived, or unverified finding in this exact format:
 
 ```text

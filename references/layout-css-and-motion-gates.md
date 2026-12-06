@@ -118,7 +118,7 @@ Tier: Floor · Check: Render · Priority: 1
 Content spills outside its container or makes the page scroll sideways.
 
 - **Spot it.** Text that runs past its box, an element wider than the viewport, or a page that scrolls sideways at phone width. The render gate checks every element against `innerWidth + 1` at 5 widths.
-- **Replace with.** Wrapping text with `overflow-wrap: anywhere`, flex and grid children that shrink with `min-width: 0`, and a scrolling region when the content needs one.
+- **Replace with.** Wrapping text with `overflow-wrap: break-word`, flex and grid children that shrink with `min-width: 0`, and a scrolling region when the content needs one. Reserve `overflow-wrap: anywhere` for long URLs, hashes, and code strings, because it also lowers the element's min-content width.
 
 ### Clipped menus and popovers (`clipped-overflow-container`)
 
