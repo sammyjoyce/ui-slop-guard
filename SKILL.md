@@ -1,6 +1,6 @@
 ---
 name: ui-slop-guard
-description: Prevents, detects, and fixes AI-generated frontend UI slop and WCAG 2.2 AA failures with a 103-pattern catalog sorted into Floor, Reflex, and Judgment tiers. Use when building new frontend UI, redesigning or restyling existing pages or dashboards, creating HTML, React, Vue, Svelte, or Astro prototypes, or auditing a UI codebase for AI slop, template tells, or accessibility failures. Provides a design-plan workflow with token, macrostructure, and self-critique gates, a zero-dependency source scanner, a Playwright and axe multi-viewport render and keyboard gate, a project log that rotates page macrostructures and records waivers, a closed Tailwind v4 theme, and an ESLint config. Covers Potemkin controls and fake states, synthetic social proof, copy tells, cliché aesthetic bundles, viewport and grid CSS bugs, and reduced motion.
+description: Prevents, detects, and fixes AI-generated frontend UI slop and WCAG 2.2 AA failures with a 103-pattern catalog sorted into Floor, Reflex, and Judgment tiers. Use when building new frontend UI, redesigning or restyling existing pages or dashboards, creating HTML, React, Vue, Svelte, or Astro prototypes, or auditing a UI codebase for AI slop, template tells, or accessibility failures. Provides a design-plan workflow with token, macrostructure, and self-critique gates, a zero-dependency source scanner, a Playwright and axe multi-viewport render and keyboard gate, a project log that rotates page macrostructures and records waivers, a closed Tailwind v4 theme, and an Oxlint plugin. Covers Potemkin controls and fake states, synthetic social proof, copy tells, cliché aesthetic bundles, viewport and grid CSS bugs, and reduced motion.
 ---
 
 # UI slop guard
@@ -94,7 +94,7 @@ Omitted on purpose:
 ## Step 3. Pass 2: Constrained implementation
 
 1. Read `references/layout-css-and-motion-gates.md` and `references/a11y-interactivity-and-copy-gates.md`.
-2. When bootstrapping a Tailwind v4 or React/TS project, apply or adapt `<skill-dir>/assets/tailwind-v4-closed-theme.css` and `<skill-dir>/assets/eslint.slop-guard.mjs`. Replace the theme's Pass 1 values with the plan's tokens. Keep Tailwind's `--spacing` base intact: overwriting `--spacing` or `--spacing-4` in `@theme` hijacks every `p-4` and `gap-4`. Named spacing steps go in `:root` as `--space-*`, used as `p-(--space-4)`.
+2. When bootstrapping a Tailwind v4 or React/TS project, apply or adapt `<skill-dir>/assets/tailwind-v4-closed-theme.css`. Copy `<skill-dir>/assets/oxlint.slop-guard.json` and `oxlint-plugin-slop-guard.mjs` into one folder, such as `tools/oxlint/`, and add `"extends": ["./tools/oxlint/oxlint.slop-guard.json"]` to the root `.oxlintrc.json`. Run it through the npm `oxlint` package, which runs JS plugins. Replace the theme's Pass 1 values with the plan's tokens. Keep Tailwind's `--spacing` base intact: overwriting `--spacing` or `--spacing-4` in `@theme` hijacks every `p-4` and `gap-4`. Named spacing steps go in `:root` as `--space-*`, used as `p-(--space-4)`.
 3. Build with the fidelity mode in force. In Mockup mode, unbuilt controls are absent or plain text. In Prototype mode, every control changes state, routes somewhere, or shows a system-boundary message.
 4. In `redesign` mode, snapshot the wiring before the first edit, then compare after the last one. The pattern covers React, Vue, Svelte, and plain HTML handlers:
 
@@ -123,7 +123,7 @@ An empty diff means every link, handler, button, field, and heading survived. Ea
 Fix rules:
 
 - Fix the shared source. When a color, glow, or radius comes from a token, utility, or shared component, change it there.
-- Fix the code a lint or gate names. Inline `eslint-disable` comments are switched off in the bundled config and count as unfixed findings.
+- Fix the code a lint or gate names. Never disable a `slop-guard` or `jsx-a11y` rule inline. The bundled config ignores `eslint-disable` comments, but Oxlint has no switch to forbid `oxlint-disable`. The source scanner ignores both kinds of comment and still reports what it detects beneath them. A Reflex pattern waived in DESIGN.md or the log turns off as `"slop-guard/<id>": "off"` in a root `.oxlintrc.json` `overrides` entry, with `files` set to `**/*.{jsx,tsx}` or to the waiver's target path.
 - Replace a default with a subject-grounded choice, never with another default.
 - When `DESIGN.md` documents a Reflex pattern, or the brand depends on it, keep it, add `slop-allow: <id> <reason>`, and report it as intentional so later reviews skip it.
 - When Node is unavailable, search with each entry's **Spot it** signals and run the render measurements by hand at 375px and 1440px.

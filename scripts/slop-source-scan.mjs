@@ -1299,7 +1299,8 @@ const FILE_DETECTORS = [
       const focusable = FOCUSABLE_TAG_RE.test(tag.name) || HANDLER_RE.test(tag.attrs) || /\btab[iI]ndex\s*=|\brole\s*=\s*["'](?:button|tab|link|menuitem|option|switch|checkbox)/.test(tag.attrs);
       if (!focusable) continue;
       const noOutline = tokensOf(tag.cls).find((t) => /^outline-(?:none|hidden|0)$/.test(baseOf(t)));
-      const ring = /(?:^|\s)(?:[\w-]+:)*focus(?:-visible|-within)?:(?:[\w-]+:)*(?:ring|outline|border|shadow|bg|underline|decoration)/.test(tag.cls);
+      // Offsets and none/0/hidden/transparent values draw nothing, so they are not an indicator.
+      const ring = /(?:^|\s)(?:[\w-]+:)*focus(?:-visible|-within)?:(?:[\w-]+:)*(?:ring|outline|border|shadow|bg|underline|decoration)(?!-(?:none|hidden|0|offset|transparent)\b)/.test(tag.cls);
       if (noOutline && !ring) emit(id, tag.index, `${noOutline} with no focus-visible indicator: ${tagEvidence(tag)}`);
       const fading = tokensOf(tag.cls).find((t) => /^transition(?:-all|-shadow)?$/.test(t));
       if (fading && /focus(?:-visible)?:(?:[\w-]+:)*(?:ring|outline|shadow)/.test(tag.cls) && !/focus(?:-visible)?:transition-none/.test(tag.cls)) emit(id, tag.index, `focus ring fades in through "${fading}": ${tagEvidence(tag)}`);
@@ -1384,7 +1385,8 @@ const FILE_DETECTORS = [
   // ---- Controls and states ----
   D("dead-interactive-control", (f, emit) => {
     const id = "dead-interactive-control";
-    for (const m of f.find(/\bhref\s*=\s*(?:\{\s*)?["']#?["']|\bhref\s*=\s*["']javascript:[^"']*["']|javascript:\s*void\(0\)/g)) emit(id, m.index, m[0]);
+    // href="", "#", or javascript:, quoted, in braces, or as a template literal.
+    for (const m of f.find(/\bhref\s*=\s*(?:\{\s*)?(["'`])(?:#?|\s*javascript:(?:(?!\1).)*)\1|javascript:\s*void\(0\)/gi)) emit(id, m.index, m[0]);
     for (const m of f.find(/\bhref\s*=\s*\{?["']https?:\/\/(?:www\.)?(?:twitter|x|facebook|linkedin|instagram|github|youtube|tiktok|dribbble|discord)\.(?:com|gg)\/?["']/g)) emit(id, m.index, `social link to a bare domain: ${m[0]}`);
     const hasForm = f.has(/<form\b|<Form\b|onSubmit|@submit|on:submit/);
     // Plain HTML pages often wire buttons from a script by id or selector; that wiring is invisible here.
