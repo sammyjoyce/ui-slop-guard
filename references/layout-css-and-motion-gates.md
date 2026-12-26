@@ -19,142 +19,142 @@ Use these defaults unless the Design Plan states others.
 
 ## Layout and space
 
-### Tiny numbered section labels (`numbered-section-labels`)
+### Section numbers without a sequence (`numbered-section-labels`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Small numbers beside headings add clutter when there is no sequence to follow.
+A number promises that order matters. When the sections could be shuffled, it sends people looking for a step they missed.
 
-- **Spot it.** Labels such as "01", "02", and "03" beside section headings, often small and monospaced.
-- **Replace with.** Section headings that stand alone, with the numbers removed.
-- **Keep it when** the sections are steps or follow an order that matters.
+- **Spot it.** Two or more labels such as "04" and "05" next to section headings, usually small and in monospace.
+- **Replace with.** The titles without numbers.
+- **Keep it when** the order carries meaning, as in the steps of a tutorial.
 
-### Cards flush against the scroller edge (`edge-flush-cards`)
+### Card row with no end padding (`edge-flush-cards`)
 
 Tier: Reflex · Check: Render · Priority: 3
 
-Cards in a horizontal scroller touch its edge with no space around them.
+The first card sticks to the side and the last one stops dead, so the row looks cut off by accident.
 
-- **Spot it.** In a horizontal scroller, the edge of the first or last card meets the edge of the scroller.
-- **Replace with.** The same space at both ends with `padding-inline` and `scroll-padding-inline`.
+- **Spot it.** A horizontal scroller that, once scrolled to an end, leaves less than 1px between the outermost card and the scroller's inner edge.
+- **Replace with.** Equal `padding-inline` on the scroller, and the same value in `scroll-padding-inline` so that snapping respects it.
 
-### Text covered by another element (`text-occlusion`)
+### Element on top of text (`text-occlusion`)
 
 Tier: Floor · Check: Render · Priority: 1
 
-An opaque layer covers readable text.
+Somebody needed that sentence, and a header or a badge sits on it.
 
-- **Spot it.** A sticky header, badge, image, or positioned element whose box overlaps a text box. The render gate tests text corners with `elementsFromPoint` at scroll 0.
-- **Replace with.** The layer moved, or the text given clear space, such as `padding-top: var(--header-height)` under a fixed header.
+- **Spot it.** An opaque header, badge, image, or positioned element in front of readable text. With the page at scroll 0, the render gate asks `elementsFromPoint` near the corners and at the center of a text box.
+- **Replace with.** Room reserved for whatever floats, such as `padding-top: var(--header-height)` under a fixed header, or another place for it.
 
-### Unbalanced opening columns (`first-viewport-column-overflow`)
-
-Tier: Reflex · Check: Render · Priority: 3
-
-One opening column runs far below the other and leaves a large gap.
-
-- **Spot it.** In a two-column hero at desktop width, one column ends far below the other (more than 300px at 1440px).
-- **Replace with.** Rebalanced content, or the longer part moved below both columns.
-
-### Heading closer to the previous section (`heading-rhythm`)
+### Lopsided two-column hero (`first-viewport-column-overflow`)
 
 Tier: Reflex · Check: Render · Priority: 3
 
-A heading sits closer to the block above it than to its own content.
+The short column ends, and beside the long one a blank field opens up, as if something had failed to load.
 
-- **Spot it.** The space above a heading is equal to or smaller than the space below it.
-- **Replace with.** More space above the heading than below it, such as `margin-block: var(--space-8) var(--space-3)`.
+- **Spot it.** At desktop width, one hero column ends far lower than its neighbor, by more than 300px at 1440px.
+- **Replace with.** Similar amounts of content side by side. Whatever is too long for the hero starts the next section at full width.
 
-### Hero metric layout (`hero-metric-layout`)
+### Title detached from its text (`heading-rhythm`)
+
+Tier: Reflex · Check: Render · Priority: 3
+
+Distance decides what belongs together. With as much space under it as over it, a title reads like the end of the last section.
+
+- **Spot it.** The gap over a heading is no larger than the gap under it.
+- **Replace with.** More space before than after, such as `margin-block: var(--space-8) var(--space-3)`. Measure the result, because margins can collapse.
+
+### Giant number as the opener (`hero-metric-layout`)
 
 Tier: Judgment · Check: Judgment · Priority: 3
 
-A huge number with a small label and a row of supporting stats is a stock landing-page template.
+A figure without a source or a comparison only asks to be believed.
 
-- **Spot it.** A display-size figure such as "10M+" with a small caption, next to smaller stats such as "99.9% uptime".
-- **Replace with.** One sourced metric with the context that makes it mean something, or no metrics.
-- **Keep it when** a metric helps explain the product.
+- **Spot it.** A display-size figure with a tiny caption, such as "4.2B events", and a row of smaller figures next to it.
+- **Replace with.** One figure with its source and whatever makes it mean something: a period, a population, or a comparison. Without those, the page opens with what the product does.
+- **Keep it when** the figure explains the product.
 
-### Identical card grids (`identical-card-grids`)
+### Every feature in the same card (`identical-card-grids`)
 
 Tier: Judgment · Check: Judgment · Priority: 3
 
-A grid of matching icon, heading, and text cards gives every point the same weight.
+The grid gives a side note as much room as the main reason to buy.
 
-- **Spot it.** Three or more cards with the same shape and structure, each with an icon, a heading, and a short line of text.
-- **Replace with.** Related ideas grouped, with a layout that varies when the content needs different treatment: a ranked list, a table, or one primary item with compact secondary items.
+- **Spot it.** Three or more cards of one build: an icon, a heading, and a short line of text.
+- **Replace with.** Features grouped by the decision they help with. A main point gets more room, and alternatives go into a table.
 
-### Monotonous spacing (`monotonous-spacing`)
-
-Tier: Reflex · Check: Source · Priority: 3
-
-Equal gaps everywhere hide which items belong together.
-
-- **Spot it.** One gap or margin value, such as 24px, used inside groups and between groups alike. The scanner flags files where one spacing step covers more than 70% of 8 or more spacing utilities.
-- **Replace with.** A spacing scale with at least three roles: tight inside groups (`--space-2`), medium between related groups (`--space-4`), and wide between sections (`--space-12`).
-
-### Nested cards (`nested-cards`)
+### One gap for everything (`monotonous-spacing`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Cards inside cards add visual noise and depth that the content does not need.
+When a label is as far from its field as one form is from the next, people have to read to find out where a form ends.
 
-- **Spot it.** An element with a border, shadow, or radius inside another element with a border, shadow, or radius.
-- **Replace with.** A flat hierarchy where spacing, type, and dividers (`divide-y`, `border-t`) separate content.
+- **Spot it.** A single gap or margin step, such as 24px, both inside groups and between them. The scanner reports a file with 8 or more spacing utilities when one step makes up more than 70% of them.
+- **Replace with.** At least three steps with separate jobs: `--space-2` within a group, `--space-4` between related groups, and `--space-12` between sections.
 
-### Line length too long (`line-length`)
+### Box inside a box (`nested-cards`)
 
-Tier: Floor · Check: Render · Priority: 2
+Tier: Reflex · Check: Source · Priority: 3
 
-Long lines make it hard to find the start of the next line.
+Two frames raise the question which of them is the object. On a phone, the inner one also has less width to work with.
 
-- **Spot it.** Lines of body text longer than about 75 characters, often in a container with no `max-width`.
-- **Replace with.** A measure of 65 to 75 characters, such as `max-width: 70ch`, then adjusted for the font, the content, and the screen.
+- **Spot it.** An element with a border, shadow, or radius that contains another one with a border, shadow, or radius.
+- **Replace with.** One frame per object. An invoice card, for example, keeps its outline, and its fields sit inside it as a plain definition list.
 
-### Content overflowing its container (`text-overflow`)
-
-Tier: Floor · Check: Render · Priority: 1
-
-Content spills outside its container or makes the page scroll sideways.
-
-- **Spot it.** Text that runs past its box, an element wider than the viewport, or a page that scrolls sideways at phone width. The render gate checks every element against `innerWidth + 1` at 5 widths.
-- **Replace with.** Wrapping text with `overflow-wrap: break-word`, flex and grid children that shrink with `min-width: 0`, and a scrolling region when the content needs one. Reserve `overflow-wrap: anywhere` for long URLs, hashes, and code strings, because it also lowers the element's min-content width.
-
-### Clipped menus and popovers (`clipped-overflow-container`)
-
-Tier: Floor · Check: Render · Priority: 1
-
-A container cuts off a menu, tooltip, or popover that needs to extend past it.
-
-- **Spot it.** An open menu or tooltip cut off at the edge of an ancestor with `overflow: hidden`.
-- **Replace with.** Allowed overflow, or the layer rendered outside the clipping container, for example with a portal or the popover API.
-
-### Content stuck waiting to appear (`content-hidden-at-rest`)
-
-Tier: Floor · Check: Render · Priority: 1
-
-Content stays hidden when its entrance animation does not run.
-
-- **Spot it.** Text that stays at `opacity: 0` or off screen after load, waiting for a scroll-reveal script.
-- **Replace with.** Content visible by default, with the animation layered on top inside `@media (prefers-reduced-motion: no-preference)`, so the page works when the animation fails.
-
-### Cramped padding (`cramped-padding`)
+### Text column too wide (`line-length`)
 
 Tier: Floor · Check: Render · Priority: 2
 
-Text pressed against the edge of a button or card feels cramped.
+The longer the line, the longer the way back, and the easier it is to read the same line twice.
 
-- **Spot it.** Buttons or cards with only a few pixels of padding, such as 2px of vertical padding on a button. The render gate flags text in filled or bordered boxes larger than 100x30 that sits closer than `max(8px, 0.5em)` inline or `max(4px, 0.3em)` block to the edge.
-- **Replace with.** Padding from the spacing scale (`px-4 py-2` or `var(--space-3)`) until the content separates from its container.
+- **Spot it.** Running text with more than about 75 characters per line, mostly because no `max-width` is set. The render gate reports paragraphs and list items of three or more lines that average more than 75.
+- **Replace with.** `max-width: 70ch` on the text itself, so that tables and images can stay wide. `ch` is the width of a zero, so count the characters in the real typeface at several screen widths. The target is 65 to 75.
 
-### Body text touching the page edge (`body-text-viewport-edge`)
+### Content wider than its box (`text-overflow`)
+
+Tier: Floor · Check: Render · Priority: 1
+
+One long URL or a fixed-width table is enough to make a whole page slide sideways on a phone.
+
+- **Spot it.** Text that leaves its box, an element wider than the viewport, or a page that scrolls sideways at phone width. The render gate reports visible elements whose right edge passes `innerWidth + 1` at 5 widths.
+- **Replace with.** `overflow-wrap: break-word` on prose, `min-width: 0` on flex and grid children, and a scroll container of its own for a wide table. `overflow-wrap: anywhere` also lowers the element's min-content width, so use it for long URLs, hashes, and code.
+
+### Menu cut off by its parent (`clipped-overflow-container`)
+
+Tier: Floor · Check: Render · Priority: 1
+
+The menu opens, and half of its options can't be seen or clicked.
+
+- **Spot it.** A tooltip, popover, or open menu whose edge stops at the border of an ancestor with `overflow: hidden`.
+- **Replace with.** No clipping where it isn't needed. Otherwise the popover API, which uses the browser's top layer, or a portal to `body`. `showModal()` is only for dialogs that really are modal.
+
+### Content that needs a script to show up (`content-hidden-at-rest`)
+
+Tier: Floor · Check: Render · Priority: 1
+
+When the script fails or its trigger never fires, the visitor gets a blank section.
+
+- **Spot it.** Text at `opacity: 0` or moved off screen after load, waiting for a scroll-reveal script.
+- **Replace with.** Text that is visible at rest. The animation brings the hidden state in its first keyframe, starts when the element comes into view, and runs only inside `@media (prefers-reduced-motion: no-preference)`.
+
+### Label too close to its border (`cramped-padding`)
 
 Tier: Floor · Check: Render · Priority: 2
 
-Paragraphs need space at the sides of the screen.
+A label that nearly touches its frame looks as if the box were too small for it.
 
-- **Spot it.** At phone width, body text that starts or ends at the edge of the viewport (a gutter under 16px at 375px).
-- **Replace with.** Horizontal padding on the content container, checked to remain at narrow widths, such as `padding-inline: clamp(16px, 4vw, 48px)`.
+- **Spot it.** Buttons or cards with very little padding, such as 3px above and below a button's label. The render gate looks at filled or bordered boxes larger than 100x30 and reports text nearer to the edge than `max(8px, 0.5em)` inline or `max(4px, 0.3em)` block.
+- **Replace with.** A step of the spacing scale, such as `px-4 py-2` or `var(--space-3)`. Buttons usually take about twice as much at the sides as above and below.
+
+### No gutter on phones (`body-text-viewport-edge`)
+
+Tier: Floor · Check: Render · Priority: 2
+
+The text starts right at the glass, where a curved screen or a case can hide the first letters.
+
+- **Spot it.** At 375px, running text less than 16px away from the left or right edge of the viewport.
+- **Replace with.** `padding-inline: clamp(16px, 4vw, 48px)` on the content container, and no negative margin further down that cancels it. Narrower phones need the check too.
 
 ## Modern CSS and SVG
 
@@ -208,39 +208,39 @@ An SVG without a viewBox cannot scale, overlapping labels are unreadable, and sy
 
 Every motion entry below also falls under `unconditional-motion`: decorative motion runs only inside `@media (prefers-reduced-motion: no-preference)` (`motion-safe:`), and auto-moving content pauses on hover and focus.
 
-### Pulsing status dot (`pulsing-dot`)
+### Status dot that never rests (`pulsing-dot`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A pulsing dot draws attention even when nothing changes.
+Movement at the edge of vision is hard to ignore, and here it interrupts the reader again and again to say that all is well.
 
-- **Spot it.** The `animate-ping` or `animate-pulse` class, or an infinite keyframe animation, on a small status dot.
-- **Replace with.** A static status dot with a text label. Motion stays for activity that matters, such as a sync in progress.
+- **Spot it.** `animate-ping`, `animate-pulse`, or an endless keyframe animation on a small status dot.
+- **Replace with.** A dot that stays still, with its meaning written beside it. It moves only for activity that people need to notice, such as a sync in progress.
 
-### Decorative blinking cursor (`blinking-cursor`)
+### Fake text caret (`blinking-cursor`)
 
 Tier: Reflex · Check: Render · Priority: 4
 
-A blinking cursor makes ordinary text look editable or like a terminal.
+A caret means "type here". People click on it, and nothing happens.
 
-- **Spot it.** A blinking caret, such as `|` or `▍`, after static text, often at the end of a typewriter effect. The scanner also flags `@keyframes blink` and `animate-blink` classes.
-- **Replace with.** Static copy with the full text visible at once.
-- **Keep it when** people can type in that place.
+- **Spot it.** A blinking `|` or `▍` after text that nobody can edit, often at the end of a typewriter effect. The scanner also reports `@keyframes blink` and `animate-blink`.
+- **Replace with.** The finished sentence, shown at once, without a caret.
+- **Keep it when** people can enter text at that point.
 
-### Auto-scrolling marquee (`marquee`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-Auto-scrolling text or logos make people read at the pace of the page.
-
-- **Spot it.** An infinite `translateX` keyframe animation on a row of logos or text.
-- **Replace with.** A static row, or a scrollable row with visible controls that let people pause and browse.
-
-### Bounce or elastic easing (`bounce-easing`)
+### Logo row on a conveyor belt (`marquee`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A dialog that bounces or overshoots makes a routine action feel fussy.
+A slow reader loses the name halfway through, and a fast one waits for the next.
 
-- **Spot it.** A `cubic-bezier()` with a y value below 0 or above 1, such as `cubic-bezier(0.34, 1.56, 0.64, 1)`, or a bounce or elastic easing preset (`easeOutBack`, `elastic.out`).
-- **Replace with.** An ease-out curve with no overshoot, such as `cubic-bezier(0.2, 0, 0, 1)`, with the transition near 200ms. Playful motion stays for moments that suit the product.
+- **Spot it.** A row of logos or text moved by an infinite `translateX` animation.
+- **Replace with.** All of them at once, in a row that wraps, or a row that visitors scroll themselves. If it advances on its own, give it a visible pause button and let visitors move through the items.
+
+### Overshoot on everyday motion (`bounce-easing`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+A wobble draws attention to the panel instead of the work behind it, and it does so at every close.
+
+- **Spot it.** A `cubic-bezier()` with a y value below 0 or above 1, such as `cubic-bezier(0.34, 1.56, 0.64, 1)`, or a preset named after bounce, back, or elastic (`easeOutBack`, `elastic.out`).
+- **Replace with.** A curve that slows into its end position, such as `cubic-bezier(0.2, 0, 0, 1)`, for about 200ms. Playful motion stays where it suits the product or the gesture.

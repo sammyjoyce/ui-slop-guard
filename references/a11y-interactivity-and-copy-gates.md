@@ -64,25 +64,25 @@ An error shown only as a red border is invisible to color-blind users and silent
 - **Spot it.** Form errors shown only through red borders or red text, with no icon, no text explanation, and no `aria-describedby` or `aria-errormessage` binding. The scanner flags inputs with error-colored classes and no description binding.
 - **Replace with.** An icon plus specific recovery copy ("Enter a date after today") in an element whose `id` the input references with `aria-describedby`, and `aria-invalid="true"` on the input.
 
-### Skipped heading level (`skipped-heading`)
+### Gap in the heading levels (`skipped-heading`)
 
 Tier: Floor · Check: Source + Render · Priority: 2
 
-Screen reader users navigate by heading level, so a skipped level breaks the outline of the page.
+People who move through a page by heading level may take a jump from `h2` to `h4` for a section they missed.
 
-- **Spot it.** A heading more than one level below the previous heading, such as an `h3` directly under an `h1`. The render gate runs axe `heading-order`.
-- **Replace with.** Levels that match the page structure: `h2` for a section under `h1` and `h3` for a subsection, with the visual size set separately from the level.
+- **Spot it.** A heading that is two or more levels deeper than the one before it, for example an `h4` right after an `h2`. The render gate runs axe `heading-order`.
+- **Replace with.** The level that the nesting calls for. When it looks too big there, change its style and keep its number.
 
 ## Controls and states
 
-### JavaScript errors on load (`script-error`)
+### Errors in the browser console (`script-error`)
 
 Tier: Floor · Check: Render · Priority: 1
 
-An uncaught JavaScript error can break controls or hide content.
+An exception stops the code that was running. Whatever it would have set up next, such as a menu or a form, may never work.
 
-- **Spot it.** Uncaught errors in the browser console after the page loads.
-- **Replace with.** The error fixed at its source, and the page confirmed working before you change how it looks.
+- **Spot it.** Uncaught exceptions and `console.error` messages, from the first load to the end of the check.
+- **Replace with.** A fix where the stack trace points, not an error that is caught and ignored. Then reload and use the control that was affected, before any visual work.
 
 ### Dead interactive control (`dead-interactive-control`)
 
@@ -131,50 +131,50 @@ A floating chat bubble stands in for product design and hides what the product c
 
 ## Copy
 
-### Same text repeated inside one container (`repeated-container-text`)
+### One label repeated in a block (`repeated-container-text`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-The same label appears in several slots of one card.
+Each slot on a card should answer a different question. Here the second and the third repeat the first answer.
 
-- **Spot it.** One string, such as "Ready", used as the badge, the title, and the button text of one card.
-- **Replace with.** The string kept once, where it matters, with the other slots carrying new information or removed.
+- **Spot it.** One short string three or more times in the same card, such as "Draft" as the badge, the status line, and the button text. The scanner counts matches that stand close together in the source, so check that they belong to one card.
+- **Replace with.** One place for the word. The button names its action ("Continue editing"), and the status line says since when, or goes.
 
-### Em dash overuse (`em-dash-overuse`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-A dash in every sentence is a common generated writing habit.
-
-- **Spot it.** Two or more em dashes in one sentence, or em dashes in most sentences of a block. For example, `It works — really well — for teams`.
-- **Replace with.** A period between separate thoughts, or other punctuation when it makes the sentence easier to follow.
-
-### Generic marketing claims (`marketing-buzzword`)
+### Too many em dashes (`em-dash-overuse`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-Words such as "supercharge" and "world-class" promise a lot and explain nothing.
+The dash lets a sentence run on without deciding how its parts relate. In bulk it marks a text as generated.
 
-- **Spot it.** "Supercharge", "world-class", "enterprise-grade", "next-generation", "cutting-edge", "game-changing", "best-in-class", "state-of-the-art", "revolutionize", "unleash", "blazing fast", "seamless", "unlock", "reshape", "empower", "frictionless", and similar claims in headings and buttons.
-- **Replace with.** What people can do with the product and what gets better for them, with a number where one exists ("Close the month in 2 days instead of 6").
+- **Spot it.** Two or more em dashes in one sentence, or a text in which most sentences have one. For example, `The export — CSV or PDF — runs nightly`.
+- **Replace with.** A decision about the relation. Two thoughts become two sentences, an aside goes between commas or parentheses, and an explanation follows a colon.
 
-### Forced contrast (`aphoristic-cadence`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-Lines such as "Not a feature. A platform." make every point sound like a slogan.
-
-- **Spot it.** "Not X. Y." pairs, or "It's not X, it's Y", repeated across a page.
-- **Replace with.** The useful information stated directly, with the distinction explained only when it matters.
-
-### Calling things "theater" (`theater-slop-phrase`)
+### Claims without content (`marketing-buzzword`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-Calling something "theater" replaces an explanation with a dismissal.
+Put a competitor's name in, and the sentence still works. It says nothing about this product.
 
-- **Spot it.** Phrases such as "growth theater" or "security theater", or "performative" used as a put-down.
-- **Replace with.** A name for what is ineffective or misleading, and the reason.
+- **Spot it.** "Seamless", "frictionless", "unleash", "unlock", "empower", "revolutionize", "reshape", "best-in-class", "cutting-edge", "state-of-the-art", "game-changing", "blazing fast", and similar claims anywhere in the copy. The scanner's list is longer.
+- **Replace with.** The result a customer gets, with a number where one exists, such as "Close the month in 2 days instead of 6".
+
+### "Not X. Y." slogans (`aphoristic-cadence`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+The first half denies something nobody claimed, only to make the second half sound bigger.
+
+- **Spot it.** "Not X. Y." pairs such as "Not another inbox. Just answers.", or "It's not X, it's Y", above all when a page repeats them. The scanner can flag a single pair, even on a page that never repeats the pattern.
+- **Replace with.** What the product does, such as "Assigns overdue invoices to the account owner". A comparison earns its place where readers really confuse the two things.
+
+### "Theater" as an insult (`theater-slop-phrase`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+The word passes a verdict and leaves out the evidence.
+
+- **Spot it.** Phrases such as "security theater" or "productivity theater", or "performative" as a put-down.
+- **Replace with.** What was done, what it failed to change, and how you can tell.
 
 ### Implementation jargon and stock CTA (`implementation-jargon-and-stock-cta`)
 

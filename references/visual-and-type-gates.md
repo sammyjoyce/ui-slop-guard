@@ -10,359 +10,360 @@ Thresholds are starting values. Adjust them for the typeface, the content, and t
 
 Run these checks when the project documents its fonts, colors, type sizes, radii, or spacing (`DESIGN.md`, a Tailwind `@theme`, token files, or CSS custom properties), or when the scanner runs with `--strict-tokens`. Compare every value in code against the documented set. Spacing tokens are the `design-system-spacing` sub-check of `scaffolding-and-token-residue`.
 
-### Font outside the design system (`design-system-font`)
+### Undocumented typeface (`design-system-font`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-A family outside the documented set splits the type system.
+The project has already written down its typefaces. An extra family weakens that system and may cost another download.
 
-- **Spot it.** A `font-family` value, font import, or font utility class that matches no documented family.
-- **Replace with.** An approved font token such as `var(--font-body)` or `font-display`. If the new font is deliberate, add it to the design system first.
+- **Spot it.** A `font-family`, a font import, or a font utility class whose family appears in neither the project's docs nor its tokens. Under `--strict-tokens`, the scanner reports `font-[…]` classes. Compare imports and declarations yourself.
+- **Replace with.** The token for that role, such as `var(--font-body)` or `font-display`. When the new family is meant to stay, document its role in the same commit.
 
-### Color outside the design system (`design-system-color`)
-
-Tier: Reflex · Check: Source · Priority: 3
-
-A raw color literal bypasses the palette and drifts from it over time.
-
-- **Spot it.** A hex, `rgb()`, `hsl()`, or `oklch()` literal, or an arbitrary utility such as `bg-[#5b21b6]`, that matches no palette token. With `--strict-tokens`, the scanner flags arbitrary color utilities.
-- **Replace with.** The nearest palette token (`bg-accent`, `var(--color-ink)`), or a new named token added to the design system.
-
-### Radius outside the design system (`design-system-radius`)
+### Hardcoded color (`design-system-color`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Off-scale radii make sibling components look unrelated.
+A literal doesn't follow when its token changes, so a new palette or a dark theme leaves it behind.
 
-- **Spot it.** A `border-radius` value off the documented scale, such as 28px on a scale of 4px and 8px, or `rounded-[28px]` under `--strict-tokens`.
-- **Replace with.** An existing radius token (`rounded-md`, `var(--radius-md)`), or a new step added to the scale.
+- **Spot it.** Hex, `rgb()`, `hsl()`, or `oklch()` values outside the palette, and arbitrary utilities such as `bg-[#5b21b6]`. Under `--strict-tokens`, the scanner flags common CSS color literals and arbitrary color utilities, even when their values match a token.
+- **Replace with.** The token with the matching role (`bg-accent`, `var(--color-ink)`). When no role fits, name a new one where the rest of the palette is defined.
 
-### Font size outside the design system (`design-system-font-size`)
+### Stray corner radius (`design-system-radius`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Off-scale sizes blur the type hierarchy.
+Shared corners are a quick sign that two components belong together. A radius from outside the scale breaks that sign.
 
-- **Spot it.** A `font-size` value off the documented type scale, such as 19px on a scale of 14px, 16px, and 24px, or `text-[19px]` under `--strict-tokens`.
-- **Replace with.** An existing type role (`text-base`, `var(--text-lg)`), or a new step added to the scale.
+- **Spot it.** A `border-radius` that isn't on the documented scale. With steps of 6px and 12px, that would be 20px. Under `--strict-tokens`, the scanner flags direct `px` and `rem` radii and classes such as `rounded-[20px]`, even when the value matches a step.
+- **Replace with.** The step that components of the same size use (`rounded-md`, `var(--radius-md)`). A shape the scale really lacks becomes a named step.
+
+### Type size off the scale (`design-system-font-size`)
+
+Tier: Reflex · Check: Source · Priority: 3
+
+Each extra size makes it harder to tell which level a text belongs to.
+
+- **Spot it.** A `font-size` missing from the documented scale, such as 17px where the steps are 13px, 16px, and 21px. Under `--strict-tokens`, the scanner flags direct sizes in `px`, `rem`, or `em` and classes such as `text-[17px]`.
+- **Replace with.** The role the text plays (`text-base`, `var(--text-lg)`). When the design needs another level, add it to the scale under a name.
 
 ## Color and contrast
 
-### Low-contrast text (`low-contrast`)
+### Contrast under the WCAG minimum (`low-contrast`)
 
 Tier: Floor · Check: Source + Render · Priority: 2
 
-Text that blends into its background is hard to read.
+People with low vision, an old screen, or sunlight on the phone lose this text first.
 
-- **Spot it.** Text with a contrast ratio below 4.5:1, or below 3:1 for large text (24px, or 18.66px bold) and for UI component boundaries and focus indicators (WCAG 2.2 SC 1.4.3 and 1.4.11). Light gray on white is the common case. The scanner computes ratios where a CSS rule sets both `color` and `background` literals, and flags `text-{gray,slate,zinc,neutral,stone}-{300,400}` on light pages and `-{600,700,800}` on dark pages. The render gate runs axe `color-contrast`.
-- **Replace with.** Token pairs verified in the Design Plan: `--color-ink` and `--color-muted` at 4.5:1 or more on every surface they sit on, and accent and border tokens at 3:1 or more for UI and large text.
+- **Spot it.** Text under 4.5:1, or under 3:1 when it is large (from 18pt, which is 24px, or from 14pt bold, about 18.7px). Also outlines, states, and focus indicators under 3:1 where people need them to recognize a control (WCAG 2.2 SC 1.4.3 and 1.4.11). The scanner applies 4.5:1 to color pairs it can parse within one CSS rule, so check the rendered colors too. It also reports `text-{gray,slate,zinc,neutral,stone}-{200,300,400}` on light pages and `-{600,700,800,900}` on dark ones. The render gate runs axe `color-contrast`.
+- **Replace with.** Token pairs the Design Plan has already measured: `--color-ink` and `--color-muted` reach 4.5:1 on every surface they are used on, and accent and border tokens reach 3:1 for large text and for the parts of a control that must be seen.
 
-### Gray text on colored background (`gray-on-color`)
+### Gray text on a strong fill (`gray-on-color`)
 
 Tier: Floor · Check: Source · Priority: 2
 
-Neutral gray text looks washed out on a colored surface.
+Next to a strong hue, gray looks dirty, and the ratio is often too low as well.
 
-- **Spot it.** A neutral gray text color, such as `#6b7280` or `text-gray-500`, on a saturated background, such as `bg-blue-600 text-gray-500` in one class list.
-- **Replace with.** A darker tint of the background hue or a light text color, such as `oklch(0.97 0.02 <hue>)` on the accent. Check the contrast against the real background.
+- **Spot it.** A gray text color such as `#6b7280` or `text-gray-500` on a saturated fill, for example `bg-emerald-600 text-gray-400` in one class list.
+- **Replace with.** On a dark or strong fill, near-white with a trace of its hue, such as `oklch(0.97 0.02 <hue>)`. On a pale fill, a very dark tone. Measure the pair as rendered.
 
-### Radial-gradient background halo (`radial-halo`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-A bright halo on a dark page is a common generated background effect.
-
-- **Spot it.** A `radial-gradient()` glow or a large blurred blob (`absolute rounded-full blur-3xl`) behind a hero on a dark background.
-- **Replace with.** A flat surface token, with emphasis carried by the content itself. Keep a glow only when it has a role in the design, such as a light source in a product photo.
-
-### Soft spotlight behind content (`radial-spotlight-glow`)
+### Glow blob behind a dark hero (`radial-halo`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A faint glow behind a section adds emphasis without saying what matters.
+The glow adds drama and no information.
 
-- **Spot it.** A faint `radial-gradient()` or blurred shape behind a section or a card on a light page.
-- **Replace with.** Attention guided by spacing, contrast, or a clear heading.
+- **Spot it.** On a dark page, a `radial-gradient()` or a big blurred circle (`absolute rounded-full blur-3xl`) used as a pool of light behind the hero. The scanner can't tell a glow from another radial gradient, so look at the page.
+- **Replace with.** The plain surface token. Size, position, and contrast of the real content lead the eye.
+- **Keep it when** the light has a job in the design, such as a lamp in a product photo.
 
-### AI color palette (`ai-color-palette`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-Purple gradients and bright cyan on dark backgrounds are common generated defaults.
-
-- **Spot it.** Gradients with purple, violet, indigo, fuchsia, pink, or cyan Tailwind stops (`from-purple-500 to-pink-500`), a `linear-gradient` with a stop at OKLCH hue 265 to 315 and chroma above 0.1 (indigo through purple), or bright cyan accents (`text-cyan-400`) on a near-black background. A blue such as OKLCH hue 250 sits outside the range.
-- **Replace with.** A palette built around the identity of the product and how people use it: custom OKLCH tokens with a hue chosen from the subject, tinted neutrals, and one accent.
-
-### Dark mode with glowing accents (`dark-glow`)
+### Pale color cloud on a light page (`radial-spotlight-glow`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-Glowing borders and accents turn a dark interface into a wall of neon.
+Take it away, and the section usually reads the same.
 
-- **Spot it.** Colored `box-shadow` or `text-shadow` glows (`0 0 24px <color>`, `shadow-cyan-500/50`, `shadow-[0_0_30px_…]`) on borders, buttons, and text on a dark background.
-- **Replace with.** The dark theme kept if it suits the product, with glows replaced by a 1px border token or a surface step so that useful information stands out.
+- **Spot it.** On a light page, a weak `radial-gradient()` or a blurred shape under a section or a card.
+- **Replace with.** Nothing, when the section reads the same without it. When something is lost, the layout says it instead: a stronger title, more room, or a surface step.
 
-### Gradient text (`gradient-text`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-A gradient makes the color shift across a heading or a number, usually for decoration.
-
-- **Spot it.** `background-clip: text` with a transparent text color, or the classes `bg-clip-text text-transparent`.
-- **Replace with.** One solid color token. Get emphasis from size or weight.
-
-### Cream or beige palette (`cream-palette`)
+### Default gradient hues (`ai-color-palette`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-Cream and beige often replace a considered palette by reflex.
+Models return to these hues whatever the product is, so the palette tells visitors nothing about it.
 
-- **Spot it.** A warm off-white page background, such as `#faf7f2`, `#f5f0e8`, or `#f4f1ea`, with no brand reason. The scanner flags warm off-white literals used as backgrounds or surface tokens.
-- **Replace with.** A palette chosen for the product, with every color chosen with the same care, including a neutral tinted toward the product's own hue.
-- **Keep it when** cream belongs to the identity of the product.
+- **Spot it.** Gradient stops in purple, violet, indigo, fuchsia, pink, or cyan from Tailwind (`from-purple-500 to-pink-500`), a `linear-gradient()` with at least one stop between OKLCH hue 265 and 315 and chroma above 0.1, or a bright cyan accent (`text-cyan-400`) on a near-black page. A plain blue, such as hue 250, is outside this range.
+- **Replace with.** One accent whose hue comes from the subject: its material, its place, or its trade. Write it as an OKLCH token and tint the neutrals toward it.
+
+### Neon edges on a dark theme (`dark-glow`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+When every edge shines, no edge marks anything, and a real alert drowns among them.
+
+- **Spot it.** Colored blooms from `box-shadow` or `text-shadow` on the borders, buttons, or text of a dark page: `0 0 24px <color>`, `shadow-cyan-500/50`, `shadow-[0_0_30px_…]`.
+- **Replace with.** A 1px border token or one surface step for edges, with brightness saved for the value, the alert, or the button that needs it. The dark theme itself can stay.
+
+### Gradient-filled text (`gradient-text`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+Each part of the line can have a different contrast with the background, and the weakest part is easy to miss in a review.
+
+- **Spot it.** `background-clip: text` together with a transparent text color, or the classes `bg-clip-text text-transparent`.
+- **Replace with.** The text token for that surface. The heading style supplies the emphasis.
+
+### Unexplained off-white paper (`cream-palette`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+Warm paper hints at craft and history. Under a product with neither, it is a theme that would fit anybody.
+
+- **Spot it.** A warm off-white as the page background, such as `#faf7f2`, `#f5f0e8`, or `#f4f1ea`, with no reason for it in the brief or the brand. The scanner reports these literals on backgrounds and surface tokens.
+- **Replace with.** A canvas with a faint tint of the product's own hue, and ink, accent, and borders picked to work on it.
+- **Keep it when** the warmth is part of the product's identity. Record the reason.
 
 ## Visual details
 
-### Decorative grid-line background (`codex-grid-background`)
+### Graph paper behind the content (`codex-grid-background`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-Grid lines behind content add noise and help no one use the page.
+The lines run straight through the text area and line up with nothing in the layout.
 
-- **Spot it.** A `background-image` built from thin `linear-gradient` lines with a fixed `background-size`, or a grid SVG pattern, behind a hero or a section.
-- **Replace with.** A plain surface token.
-- **Keep it when** the grid does a job, as on a canvas, a map, or a measuring tool.
+- **Spot it.** Thin `linear-gradient` lines in `background-image` with a fixed `background-size`, or a tiled grid SVG, under a hero or a section.
+- **Replace with.** The surface token without the pattern.
+- **Keep it when** people work on the grid itself, as in a drawing editor, a floor plan, or a chart.
 
-### Hard offset shadow (`hard-offset-shadow`)
+### Solid block shadow (`hard-offset-shadow`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-An unblurred shadow pushed 4px or more is the neobrutalist default that many generators reach for.
+The sticker look has become a costume. On a bank form or a booking page it says nothing about the product.
 
 - **Spot it.** A `box-shadow` with zero or no blur and an X or Y offset of 4px or more, such as `4px 4px 0 #000`, `shadow-[4px_4px_0_#000]`, the vertical `shadow-[0_4px_0_#000]`, or `shadow-[2px_6px_0_#000]`.
-- **Replace with.** A soft shadow token (`--shadow-raised`), a 1px border, or a surface step.
-- **Keep it when** the hard-shadow style is a documented choice. Record it in the design system so that later reviews skip it.
+- **Replace with.** The elevation used elsewhere in the system: `--shadow-raised`, a 1px border, or a surface step.
+- **Keep it when** the sticker treatment is a brand decision. Document it in `DESIGN.md` as `slop-allow: hard-offset-shadow <reason>`.
 
-### Border accent on rounded element (`border-accent-on-rounded`)
+### Loud ring around a rounded card (`border-accent-on-rounded`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A thick colored border makes the outline of a rounded card compete with its content.
+A strong colored line bends around each corner and closes into a ring. Several such cards in a row look like a set of targets.
 
-- **Spot it.** A rounded element with a colored border of 2px or more, such as `rounded-xl border-2 border-violet-500`.
-- **Replace with.** A lighter 1px border token (`border border-line`), or a background step that defines the card.
+- **Spot it.** Rounded corners together with a colored border of 2px or more, such as `rounded-xl border-2 border-violet-500`.
+- **Replace with.** `border border-line` at 1px, or no border and a surface one step away from the page.
 
-### Glassmorphism everywhere (`glassmorphism`)
+### Blur with nothing to separate (`glassmorphism`)
 
 Tier: Reflex · Check: Source + Judgment · Priority: 4
 
-Blur effects, glass cards, and glow borders appear as decoration instead of solving a layering problem.
+Blur can set a floating control apart from a moving scene behind it, at a rendering cost. On a surface that sits still over a plain background, only the cost is left.
 
-- **Spot it.** More than 2 `backdrop-filter: blur()` or `backdrop-blur-*` elements per route or per file, or any blur with a translucent background on static cards, panels, or buttons. The scanner counts blur declarations per file.
-- **Replace with.** Opaque surface tokens. Spend at most 1 to 2 blur layers per route, each on a layer that floats over scrolling content.
-- **Keep it when** a layer sits over moving content, such as a sticky header over a scrolling page.
+- **Spot it.** More than 2 `backdrop-filter: blur()` or `backdrop-blur-*` elements on a route or in a file, or any blur on a translucent card, panel, or button that doesn't float. The scanner counts the declarations per file.
+- **Replace with.** Opaque surface tokens. At most 2 blur layers per route, each on a layer that floats over scrolling content.
+- **Keep it when** the background changes beneath the layer, as with a sticky header.
 
-### Side-tab accent border (`side-tab`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-A thick colored stripe on one side makes an ordinary card look like an alert.
-
-- **Spot it.** A `border-left` or `border-inline-start` of 3px or more in an accent color on a card or a list item (`border-l-4`).
-- **Replace with.** A card defined by its surface and heading, with the stripe removed.
-- **Keep it when** the element reports a status or a warning.
-
-### Hairline border with wide shadow (`gpt-thin-border-wide-shadow`)
+### Accent stripe down one side (`side-tab`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A thin border and a broad shadow both define the same edge.
+Readers know this stripe from callouts and error boxes. On a pricing card or a testimonial they look for a message that isn't there.
 
-- **Spot it.** One element with a light 1px border and a `box-shadow` blur of about 16px or more (`border shadow-xl`).
-- **Replace with.** One edge treatment: the border or the shadow token.
+- **Spot it.** A `border-left` or `border-inline-start` of 3px or more in an accent color on a card or a list item, such as `border-l-4`.
+- **Replace with.** No stripe. Surface, spacing, and title already show where the card begins.
+- **Keep it when** the stripe marks a status or a warning, as on a failed job or an overdue invoice, and the text says so too.
 
-### Repeating-gradient stripes (`repeating-stripes-gradient`)
+### Hairline plus floating shadow (`gpt-thin-border-wide-shadow`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-Repeating stripes fill empty space with visual noise.
+The hairline is crisp and the shadow is soft. Next to each other, both lose, and the edge turns smudgy.
 
-- **Spot it.** A `repeating-linear-gradient()` or `repeating-radial-gradient()` background.
-- **Replace with.** A plain surface, or a texture that belongs to the design.
+- **Spot it.** A light 1px border and a `box-shadow` with about 16px of blur or more on the same element, such as `border shadow-xl`.
+- **Replace with.** Take each one away in turn. Keep the one that still sets the card apart on this background: the border or the shadow token.
 
-### Extreme border radius on cards (`over-round`)
+### Striped gradient fill (`repeating-stripes-gradient`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+Fine bands can shimmer while the page scrolls, and they compete with any text on top.
+
+- **Spot it.** A `repeating-linear-gradient()`, `repeating-radial-gradient()`, or `repeating-conic-gradient()` as a background.
+- **Replace with.** The surface token. A texture is fine when the design system names it and says what it is for.
+
+### Corners too round for the box (`over-round`)
 
 Tier: Judgment · Check: Judgment · Priority: 4
 
-A large corner radius squeezes the content and makes every card look alike.
+On a small card, a large curve uses up the corners where text and buttons would sit, and the card turns into a capsule.
 
-- **Spot it.** A radius that is large for the size of the card, such as 44px on a small card, with content crowded by the curve. The scanner reports radii of 32px or more for review.
-- **Replace with.** A radius scaled to the card (about 4 to 12px for most cards), with its content given room.
+- **Spot it.** A radius out of proportion to its card, such as 40px on a card 160px wide, so that the curve crowds or clips the content. The scanner lists pixel radii of 32px or more for review, except pill values such as 999px.
+- **Replace with.** About 4 to 12px for most cards, larger only on large ones, with enough padding to keep the content clear of the curve.
 
-### Rough SVG illustrations (`sketchy-svg`)
+### SVG drawing that looks like a draft (`sketchy-svg`)
 
 Tier: Judgment · Check: Judgment · Priority: 4
 
-A crude hand-coded mascot or scene makes a finished page look unfinished.
+It reads as a placeholder that somebody forgot to replace.
 
-- **Spot it.** An inline SVG drawing built from a few hand-written paths and primitive shapes.
-- **Replace with.** A well-made illustration or photo, or a layout that works without the drawing.
+- **Spot it.** An inline SVG figure, animal, or scene with awkward proportions, uneven strokes, or missing detail, often a handful of hand-written paths and basic shapes.
+- **Replace with.** A finished illustration, a photograph, or a view of the product. With none of them at hand, the layout does without a picture.
 
 ## Typography
 
-### Label above a heading (`kicker-above-heading`)
+### Eyebrow line over a section title (`kicker-above-heading`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A small label above a heading adds a line to read and often repeats the heading.
+Read the page without it. When nothing is missing, it was decoration.
 
-- **Spot it.** Short, small text directly before an `h1`, `h2`, or `h3`, often uppercase, letter-spaced, or in an accent color. For example, "Features" above "What you get".
-- **Replace with.** The heading alone. Move any useful words from the label into the heading.
+- **Spot it.** A short, small line right before an `h1`, `h2`, or `h3`, often uppercase, letter-spaced, or in the accent color, such as "Pricing" over "Plans and pricing".
+- **Replace with.** No label. When the title can't stand alone, write one that can, such as "Plans for nonprofits".
 
-### Badge above the main headline (`hero-eyebrow-chip`)
+### Announcement pill over the hero title (`hero-eyebrow-chip`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A small pill above the headline can look clickable and competes with the message.
+The announcement gets a prominent spot before the offer, even when it has little to do with the visitor's decision.
 
-- **Spot it.** A rounded, bordered pill with short text such as "New" or "Introducing" directly above the hero `h1`.
-- **Replace with.** The headline alone, with the pill's information moved into the headline or the supporting text.
+- **Spot it.** A pill or badge with a few words, such as "Now in beta" or "v2 is here", right before the hero `h1`.
+- **Replace with.** No pill. Where a release changes the offer, the title or the action says so, such as "Join the private beta". Other news belongs in the changelog.
 
-### Tiny interface text (`undersized-ui-text`)
+### Control labels under 12px (`undersized-ui-text`)
 
 Tier: Floor · Check: Source + Render · Priority: 2
 
-Navigation, links, and controls are hard to use when their text is too small.
+Menus, buttons, and form labels are read at a glance, often on a phone in one hand.
 
 - **Spot it.** Navigation items, buttons, form labels, or footer links set below 12px.
-- **Replace with.** A type role of 14px or more for controls (12px is the floor), so people can read the text without zooming.
+- **Replace with.** 14px or more for anything people operate, checked in the real typeface. The 12px limit is this skill's own. WCAG sets no minimum size.
 
-### Tiny body text (`tiny-text`)
-
-Tier: Floor · Check: Source + Render · Priority: 2
-
-Small body text makes reading a chore.
-
-- **Spot it.** Body or secondary text below about 12px. Fine print at 9px is the common case.
-- **Replace with.** Body text around 16px, checked in the real typeface on a phone and on a desktop, and secondary text that stays readable too.
-
-### Tight line height (`tight-leading`)
+### Reading text under 12px (`tiny-text`)
 
 Tier: Floor · Check: Source + Render · Priority: 2
 
-Closely packed lines make paragraphs hard to follow.
+Very small notes get skipped, along with the price or the condition that was put there.
 
-- **Spot it.** Multi-line body text with a `line-height` well under 1.5, such as 1.2 or `leading-tight`. The render gate flags ratios under 1.3.
-- **Replace with.** Body line height around 1.5, then adjusted for the typeface and the line length.
+- **Spot it.** Body copy or supporting text below about 12px, often in captions, legal notes, and table footers.
+- **Replace with.** A type scale built on 16px. Notes and captions sit a step or two below the base, never under 12px. Consider a larger base for a face with a small x-height, and judge it on a real phone and a large screen.
 
-### One word alone on the last line (`straggler`)
+### Line height too small for paragraphs (`tight-leading`)
+
+Tier: Floor · Check: Source + Render · Priority: 2
+
+A long paragraph turns into a gray block, and readers slip into the wrong row.
+
+- **Spot it.** Body text of several lines with a `line-height` far below 1.5, such as 1.2 or `leading-tight`. The render gate reports ratios under 1.3 and counts `normal` as 1.2.
+- **Replace with.** 1.5 as the value for running text. Wide columns and faces with a large x-height take a little more, short captions a little less.
+
+### Paragraph with a lonely last word (`straggler`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-A paragraph that ends on one word leaves a gap in the column.
+In a narrow card, one word can add a whole line of height.
 
-- **Spot it.** Paragraph styles without `text-wrap: pretty`. On the rendered page, a last line that holds one word.
-- **Replace with.** `text-wrap: pretty` on paragraphs (`text-pretty`), or an adjusted measure.
+- **Spot it.** Paragraph styles that don't set `text-wrap: pretty`, and on the rendered page a final line with one word in it. The scanner only reports a project that uses `pretty` nowhere, so check the page as well.
+- **Replace with.** `text-wrap: pretty` (`text-pretty`) in the base paragraph style. Where the word still stands alone, make the column a little wider or narrower.
 
-### Heading with a stub last line (`unbalanced-heading`)
+### Title that wraps badly (`unbalanced-heading`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-A multi-line heading with a short last line looks unfinished.
+A title is the largest type around, so a lonely word on its second line is hard to overlook.
 
-- **Spot it.** Heading styles without `text-wrap: balance`. On the rendered page, a last line much shorter than the lines above it.
-- **Replace with.** `text-wrap: balance` on headings (`text-balance`).
+- **Spot it.** Heading styles that don't set `text-wrap: balance`, and on the rendered page a last line far shorter than the others. The scanner only reports a project that uses `balance` nowhere.
+- **Replace with.** `text-wrap: balance` (`text-balance`) in the base heading style, then a look at narrow widths.
 
-### Flat type hierarchy (`flat-type-hierarchy`)
+### Type levels too close together (`flat-type-hierarchy`)
 
 Tier: Reflex · Check: Source + Render · Priority: 3
 
-Headings and body text look too similar, so the page is hard to scan.
+People skim by jumping from title to title. Here nothing stands out to jump to.
 
-- **Spot it.** Heading sizes within a few pixels of the body size, at the same weight. The render gate flags an h2 under 1.2 times the body size at the same weight.
-- **Replace with.** Headings that differ from body text in size, weight, or spacing, taken from a fluid type scale.
+- **Spot it.** Headings within a few pixels of the body size at about the same weight. The render gate compares typical sizes: it reports `h2`, or `h3` on a page without `h2`, under 1.2 times the paragraph size when the weights differ by less than 100.
+- **Replace with.** A larger step of the fluid type scale for each heading level. Where the size has to stay, a bolder weight or more room above does the same job.
 
-### Icon tile stacked above heading (`icon-tile-stack`)
-
-Tier: Reflex · Check: Source · Priority: 3
-
-An icon in a rounded square above a heading is a common generated feature-card pattern.
-
-- **Spot it.** A tinted, rounded box about 40px to 48px square that holds an icon, placed directly above a card heading.
-- **Replace with.** The icon inline beside the heading, or the heading alone.
-
-### Italic serif display headline (`italic-serif-display`)
+### Icon in a tinted square on top of a card (`icon-tile-stack`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-An oversized italic serif headline is a stock shortcut to an editorial look.
+The tile outweighs the words below it, although the icon rarely says more than they do.
 
-- **Spot it.** A display-size heading in a serif face with `font-style: italic`, on the whole line or on one emphasized word.
-- **Replace with.** A type style chosen for the character of the product, set upright and consistent across the heading.
+- **Spot it.** A rounded, tinted box of about 40px to 48px with an icon in it, placed straight above a card's heading.
+- **Replace with.** The title by itself, or a small icon on the same line when it helps people find the card again.
 
-### Oversized hero headline (`oversized-h1`)
+### Big italic serif title (`italic-serif-display`)
+
+Tier: Reflex · Check: Source · Priority: 3
+
+It borrows the voice of a magazine, whether or not the product speaks like one.
+
+- **Spot it.** A serif heading at display size with `font-style: italic`, on the full line or on a single word.
+- **Replace with.** The upright display style from the Design Plan, the same from the first word to the last.
+
+### Hero title that crowds out the offer (`oversized-h1`)
 
 Tier: Reflex · Check: Source + Render · Priority: 3
 
-A long headline at display size can fill the first screen by itself.
+On a laptop, the visitor sees a slogan and has to scroll to learn what is for sale and where to click.
 
-- **Spot it.** A hero `h1` of more than about eight words at display size that pushes the supporting text and the main action below the first screen. The render gate checks that the h1, lede, and primary CTA all end above y = 800 at 1280x800.
-- **Replace with.** A shorter headline or a smaller display size, so the first screen explains the offer and shows the next step.
+- **Spot it.** A hero `h1` of more than eight words at display size, or a hero whose title, lede, or main action falls below the first screen. The render gate reports each of the three that ends below y = 800 at 1280x800.
+- **Replace with.** Fewer words first, then a smaller step of the display scale, until title, lede, and action share one laptop screen.
 
-### Crushed letter spacing (`extreme-negative-tracking`)
-
-Tier: Reflex · Check: Source · Priority: 3
-
-Letters pushed too close together are hard to tell apart.
-
-- **Spot it.** `letter-spacing` tighter than about `-0.03em`, or `tracking-tighter`, especially on text that shrinks on small screens.
-- **Replace with.** Tracking between `-0.02em` and `0` on display text, loose enough that each character is clear at every screen size.
-
-### Overused font (`overused-font`)
+### Letters set too tight (`extreme-negative-tracking`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Familiar default typefaces make unrelated products look alike.
+Below a certain point, pairs such as `rn` and `cl` can be mistaken for other letters, and small sizes make it worse.
 
-- **Spot it.** Inter or Geist as the main typeface with no brand reason, or display headings defaulting to Space Grotesk, Roboto, Poppins, Open Sans, or Lato. The scanner checks `font-family` declarations, Google Fonts URLs, `next/font` imports, and `@fontsource` packages.
-- **Replace with.** Typography chosen for the character of the product and its reading needs, named in the Design Plan with the reason.
-- **Keep it when** the font is an established brand font that fits.
+- **Spot it.** `letter-spacing` of about `-0.03em` or tighter, or `tracking-tighter`, above all on headings that scale down on phones.
+- **Replace with.** `-0.02em` to `0` for display text, checked at the smallest size the heading reaches.
 
-### Single font for everything (`single-font`)
+### Typeface nobody chose (`overused-font`)
+
+Tier: Reflex · Check: Source · Priority: 3
+
+A typeface that came with the starter template is not a decision. Visitors know it from many other sites, and it tells them nothing here.
+
+- **Spot it.** Inter or Geist as the main typeface with no reason from the brand, or display headings in Space Grotesk, Roboto, Poppins, Open Sans, or Lato. The scanner reads `font-family` declarations, Google Fonts URLs, `next/font` imports, and `@fontsource` packages.
+- **Replace with.** A family picked for this subject and this amount of reading, with a one-line reason in the Design Plan.
+- **Keep it when** it is the brand's own typeface and fits the job, even when the brand is new. Note it in the Design Plan.
+
+### Levels that blur together (`single-font`)
 
 Tier: Judgment · Check: Judgment · Priority: 3
 
-One font family can work across a whole page. It becomes a problem when everything looks flat.
+Blur a screenshot. When titles, labels, and paragraphs turn into the same gray shapes, the page has no levels.
 
-- **Spot it.** One family for headings, body text, and labels, on a page with no clear hierarchy.
-- **Replace with.** Varied size, weight, and spacing first. A second family only if that does not help.
+- **Spot it.** One family for headings, body, and labels, on a page where the levels can't be told apart at a glance. One family alone is no finding.
+- **Replace with.** Larger steps in the type scale, and more room before each title. A second typeface is rarely what was missing.
 
-### All-caps body text (`all-caps-body`)
-
-Tier: Reflex · Check: Source · Priority: 3
-
-Long passages in capitals are tiring to read, because readers recognize words by their shape.
-
-- **Spot it.** `text-transform: uppercase` or the `uppercase` class on paragraphs or other multi-line text.
-- **Replace with.** Sentence case for body text. Uppercase stays on short labels and headings.
-
-### Justified text (`justified-text`)
+### Paragraphs in capitals (`all-caps-body`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Justified paragraphs leave uneven gaps between words, and the gaps are worst in narrow columns.
+A long passage in capitals can sound like shouting.
+
+- **Spot it.** `text-transform: uppercase` or the `uppercase` class on a paragraph, or on any text that runs over several lines.
+- **Replace with.** The paragraph's normal capitalization. Short headings and labels are a separate question, see `monospace-and-tracked-caps-costume`.
+
+### Flush edges on running text (`justified-text`)
+
+Tier: Reflex · Check: Source · Priority: 3
+
+In a narrow column few words share a line, so the spaces stretch, and white rivers run down the paragraph.
 
 - **Spot it.** `text-align: justify` or the `text-justify` class on body text.
-- **Replace with.** `text-align: start` on body text. If you keep justification, add `hyphens: auto` and check the spacing at each screen size.
+- **Replace with.** `text-align: start`. A layout that must have both edges flush also needs the right `lang`, `hyphens: auto`, and a check between the breakpoints as well as at them.
 
-### Wide letter spacing on body text (`wide-tracking`)
+### Spaced-out paragraphs (`wide-tracking`)
 
 Tier: Reflex · Check: Source · Priority: 3
 
-Wide letter spacing breaks up the character groups that readers rely on.
+Compare the paragraph with a copy at normal spacing. Look for earlier line breaks and letters that no longer read as a word.
 
 - **Spot it.** Positive `letter-spacing`, or `tracking-wide` and wider classes, on paragraphs.
-- **Replace with.** Body text near the font's default spacing (`tracking-normal`). Wider spacing stays on short labels.
+- **Replace with.** `tracking-normal` on prose. For short labels, see `monospace-and-tracked-caps-costume`.
 
 ### Monospace and tracked-caps costume (`monospace-and-tracked-caps-costume`)
 
@@ -414,41 +415,41 @@ When every tag is a pill and every button is primary, nothing on the card tells 
 
 ## Imagery
 
-### Placeholder-style illustrations (`shape-assembled-illustration`)
+### Picture made of primitives (`shape-assembled-illustration`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A scene built from generic circles and blocks looks like placeholder art.
+Circles and rounded blocks could stand for any company, so visitors learn nothing about this one.
 
-- **Spot it.** An illustration assembled from plain circles, rectangles, and blobs in SVG (8 or more primitives and 2 or fewer paths) or in positioned elements.
-- **Replace with.** Imagery that says something specific about the product, such as a real screenshot or a commissioned illustration.
+- **Spot it.** An SVG scene with 8 or more circles, rectangles, or other primitives and 2 or fewer paths, or the same thing built from positioned elements.
+- **Replace with.** A picture only this product could show: its screen, its workshop, its goods, or a drawing made for it.
 
-### Jagged image masks (`organic-clip-path`)
-
-Tier: Reflex · Check: Source · Priority: 4
-
-A jagged mask tries to imitate a torn or organic edge.
-
-- **Spot it.** A `clip-path: polygon()` with many points (8 or more), or a blob-shaped mask, on an image.
-- **Replace with.** A prepared cut-out asset for that effect, or a clean crop.
-
-### Images hidden under overlays (`buried-raster`)
+### Polygon cut-out on a photo (`organic-clip-path`)
 
 Tier: Reflex · Check: Source · Priority: 4
 
-A nearly opaque overlay hides the image under it.
+The corners of the polygon stay visible, and at another aspect ratio they can cut into the subject.
 
-- **Spot it.** An overlay above an image with an opacity of about 0.8 or more (`absolute inset-0 bg-black/90`). A 94% wash is a typical case.
-- **Replace with.** An overlay light enough that the image contributes (about 0.4 or less, or a gradient only behind the text), or a layout without an image that serves no purpose.
+- **Spot it.** An image with a `clip-path: polygon()` of 8 or more points, or with a blob-shaped mask.
+- **Replace with.** A rectangular crop. A cut-out that the design really needs comes from an image editor, exported with transparency.
 
-### Broken or placeholder image (`broken-image`)
+### Photo lost behind its own tint (`buried-raster`)
+
+Tier: Reflex · Check: Source · Priority: 4
+
+The visitor downloads a photo and sees a flat dark box.
+
+- **Spot it.** A layer with an opacity of about 0.8 or more on top of an image, such as `absolute inset-0 bg-black/90`.
+- **Replace with.** About 0.4 or less, or a gradient that darkens only the part behind the text, with the text's contrast measured afterwards. A photo that adds nothing goes.
+
+### Missing or temporary image source (`broken-image`)
 
 Tier: Floor · Check: Source + Render · Priority: 1
 
-An image with a missing, empty, or placeholder source leaves the page unfinished.
+The page may show a broken icon, a gray placeholder, or a perfectly loaded photo that has nothing to do with the product.
 
-- **Spot it.** An `<img>` with no `src`, with `src=""` or `src="#"`, or with a placeholder service URL (`placehold.co`, `placeholder.com`, `picsum.photos`, `dummyimage.com`). The render gate flags images where `!img.complete || img.naturalWidth === 0` after a scroll pass.
-- **Replace with.** The intended asset with a checked path, or a layout without the image.
+- **Spot it.** An `<img>` with neither `src` nor `srcset`, with `src=""` or `src="#"`, or pointing at a placeholder service (`placehold.co`, `placeholder.com`, `picsum.photos`, `dummyimage.com`). The render gate scrolls through the page, then reports images where `!img.complete || img.naturalWidth === 0`.
+- **Replace with.** The real file, seen on the rendered page after scrolling. No file yet means no `<img>`, and a layout that doesn't wait for one.
 
 ## Cliché bundles
 

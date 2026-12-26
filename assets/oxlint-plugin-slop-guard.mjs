@@ -240,7 +240,7 @@ const PATTERNS = {
   },
   "marketing-buzzword": {
     tier: "Reflex",
-    fix: "Say what people can do with the product and what gets better, with a number where one exists.",
+    fix: "Name the result a customer gets, with a number where one exists.",
     visit: copy(/\b(supercharge|world-class|enterprise-grade|next-generation|cutting-edge|game-changing|best-in-class|state-of-the-art|seamless|unlock|reshape|empower|frictionless)/i),
   },
   "implementation-jargon-and-stock-cta": {
