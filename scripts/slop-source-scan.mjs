@@ -1810,6 +1810,8 @@ function selfCheck(guidePath) {
     perFile[e.file] = (perFile[e.file] ?? 0) + 1;
     if (!e.spot) problems.push(`${e.id}: missing "Spot it."`);
     if (!e.fix) problems.push(`${e.id}: missing "Replace with."`);
+    // The report prints this text alone after "Fix:", so "Nothing, when ..." reads as if there were nothing to do.
+    if (/^(nothing|none)\b/i.test(e.fix)) problems.push(`${e.id}: "Replace with." starts with "${e.fix.split(/\W/)[0]}"`);
   }
   const detected = new Set([...FILE_DETECTORS, ...PROJECT_DETECTORS].flatMap((d) => d.ids));
   for (const id of detected) if (!registry.has(id)) problems.push(`detector id ${id} is not in references/`);

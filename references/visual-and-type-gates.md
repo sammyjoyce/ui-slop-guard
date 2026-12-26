@@ -83,7 +83,7 @@ Tier: Reflex · Check: Source · Priority: 4
 Take it away, and the section usually reads the same.
 
 - **Spot it.** On a light page, a weak `radial-gradient()` or a blurred shape under a section or a card.
-- **Replace with.** Nothing, when the section reads the same without it. When something is lost, the layout says it instead: a stronger title, more room, or a surface step.
+- **Replace with.** The section without the glow. When it then looks unfinished, let the layout do the work: a stronger title, more room, or a surface step.
 
 ### Default gradient hues (`ai-color-palette`)
 
@@ -180,7 +180,7 @@ Tier: Reflex · Check: Source · Priority: 4
 The hairline is crisp and the shadow is soft. Next to each other, both lose, and the edge turns smudgy.
 
 - **Spot it.** A light 1px border and a `box-shadow` with about 16px of blur or more on the same element, such as `border shadow-xl`.
-- **Replace with.** Take each one away in turn. Keep the one that still sets the card apart on this background: the border or the shadow token.
+- **Replace with.** Either the border or the shadow token, not both. Take each away in turn and keep the one that still sets the card apart on this background.
 
 ### Striped gradient fill (`repeating-stripes-gradient`)
 
@@ -198,7 +198,7 @@ Tier: Judgment · Check: Judgment · Priority: 4
 On a small card, a large curve uses up the corners where text and buttons would sit, and the card turns into a capsule.
 
 - **Spot it.** A radius out of proportion to its card, such as 40px on a card 160px wide, so that the curve crowds or clips the content. The scanner lists pixel radii of 32px or more for review, except pill values such as 999px.
-- **Replace with.** About 4 to 12px for most cards, larger only on large ones, with enough padding to keep the content clear of the curve.
+- **Replace with.** A corner radius of about 4 to 12px for most cards, larger only on large ones, with enough padding to keep the content clear of the curve.
 
 ### SVG drawing that looks like a draft (`sketchy-svg`)
 
@@ -236,7 +236,7 @@ Tier: Floor · Check: Source + Render · Priority: 2
 Menus, buttons, and form labels are read at a glance, often on a phone in one hand.
 
 - **Spot it.** Navigation items, buttons, form labels, or footer links set below 12px.
-- **Replace with.** 14px or more for anything people operate, checked in the real typeface. The 12px limit is this skill's own. WCAG sets no minimum size.
+- **Replace with.** 14px or more for anything people operate, checked in the real typeface. The 12px limit is this skill's own. WCAG sets no minimum font size.
 
 ### Reading text under 12px (`tiny-text`)
 
@@ -254,7 +254,7 @@ Tier: Floor · Check: Source + Render · Priority: 2
 A long paragraph turns into a gray block, and readers slip into the wrong row.
 
 - **Spot it.** Body text of several lines with a `line-height` far below 1.5, such as 1.2 or `leading-tight`. The render gate reports ratios under 1.3 and counts `normal` as 1.2.
-- **Replace with.** 1.5 as the value for running text. Wide columns and faces with a large x-height take a little more, short captions a little less.
+- **Replace with.** `line-height: 1.5` for running text. Wide columns and faces with a large x-height take a little more, short captions a little less.
 
 ### Paragraph with a lonely last word (`straggler`)
 
@@ -440,7 +440,7 @@ Tier: Reflex · Check: Source · Priority: 4
 The visitor downloads a photo and sees a flat dark box.
 
 - **Spot it.** A layer with an opacity of about 0.8 or more on top of an image, such as `absolute inset-0 bg-black/90`.
-- **Replace with.** About 0.4 or less, or a gradient that darkens only the part behind the text, with the text's contrast measured afterwards. A photo that adds nothing goes.
+- **Replace with.** A tint at 0.4 opacity or less, or a gradient that darkens only the part behind the text, with the text's contrast measured afterwards. A photo that adds nothing goes.
 
 ### Missing or temporary image source (`broken-image`)
 

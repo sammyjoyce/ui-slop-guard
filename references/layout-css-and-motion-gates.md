@@ -165,7 +165,7 @@ Tier: Floor · Check: Source · Priority: 3
 Animating every property makes layout jank, and hover effects on static cards suggest clicks that do nothing.
 
 - **Spot it.** `transition: all` or `transition-all`; transitions or keyframes on layout properties (`width`, `height`, `top`, `left`, `margin`, `padding`); hover lift or scale (`hover:-translate-y-1`, `hover:scale-105`) on static cards with no link or handler; or an inner `<img>` scaled on hover (`group-hover:scale-110`).
-- **Replace with.** Explicit compositor-safe properties (`transition-property: transform, opacity, color, background-color, border-color`, or `transition-colors`), with hover states only on elements that respond to a click.
+- **Replace with.** Explicit transition properties (`transition-property: transform, opacity, color, background-color, border-color`, or `transition-colors`), with hover states only on elements that respond to a click.
 
 ### Legacy viewport and safe area (`legacy-viewport-and-safe-area`)
 
@@ -234,7 +234,7 @@ Tier: Reflex · Check: Source · Priority: 4
 A slow reader loses the name halfway through, and a fast one waits for the next.
 
 - **Spot it.** A row of logos or text moved by an infinite `translateX` animation.
-- **Replace with.** All of them at once, in a row that wraps, or a row that visitors scroll themselves. If it advances on its own, give it a visible pause button and let visitors move through the items.
+- **Replace with.** All the items at once, in a row that wraps, or a row that visitors scroll themselves. If it advances on its own, give it a visible pause button and let visitors move through the items.
 
 ### Overshoot on everyday motion (`bounce-easing`)
 
