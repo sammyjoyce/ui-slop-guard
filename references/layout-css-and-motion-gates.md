@@ -206,7 +206,7 @@ An SVG without a viewBox cannot scale, overlapping labels are unreadable, and sy
 
 ## Motion
 
-Every motion entry below also falls under `unconditional-motion`: decorative motion runs only inside `@media (prefers-reduced-motion: no-preference)` (`motion-safe:`), and auto-moving content pauses on hover and focus.
+Every motion entry below also falls under `unconditional-motion`: decorative motion runs only inside `@media (prefers-reduced-motion: no-preference)` (`motion-safe:`), and auto-moving content has a visible pause control.
 
 ### Status dot that never rests (`pulsing-dot`)
 

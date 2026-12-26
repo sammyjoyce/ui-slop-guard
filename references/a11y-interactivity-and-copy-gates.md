@@ -43,16 +43,16 @@ Tier: Floor · Check: Render · Priority: 2
 
 A custom modal that leaks focus, or a sticky bar that hides the focused element, strands keyboard users (WCAG 2.4.11 Focus Not Obscured).
 
-- **Spot it.** A custom modal or drawer that does not trap Tab, close on Escape, or return focus to its trigger; or a focused element entirely covered by a sticky header or banner. The scanner flags `role="dialog"` on a `div` with no known focus-trap primitive. The render gate checks each focused element for cover.
+- **Spot it.** A custom modal or drawer that does not trap Tab, close on Escape, or return focus to its trigger; or a focused element entirely covered by a sticky header or banner. The scanner flags `role="dialog"` on a `div` with no known focus-trap primitive, except on a nonmodal popover. The render gate checks each focused element for cover.
 - **Replace with.** For modals, native `<dialog>` with `showModal()` or a tested primitive (Radix, React Aria, Headless UI). The Popover API doesn't trap focus, so it is for nonmodal content. Also `html { scroll-padding-top: var(--banner-height); }`.
 
 ### Unconditional motion (`unconditional-motion`)
 
 Tier: Floor · Check: Source + Render · Priority: 2
 
-Motion that ignores the reduced-motion setting can make people sick, and auto-moving content they cannot pause fails WCAG 2.2.2.
+Motion that ignores the reduced-motion setting can make people sick, and WCAG 2.2.2 requires a way to pause, stop, or hide nonessential motion that starts by itself, lasts more than five seconds, and runs beside other content.
 
-- **Spot it.** `@keyframes`, `animate-*` classes, scroll reveals, or auto-rotating carousels with no `@media (prefers-reduced-motion: reduce)` handling in the file or a global reset in the project, and auto-moving content with no pause on hover or focus. The render gate looks for infinite animations that still run under `reducedMotion: 'reduce'`.
+- **Spot it.** `@keyframes`, `animate-*` classes, scroll reveals, or auto-rotating carousels with no `@media (prefers-reduced-motion: reduce)` handling in the file or a global reset in the project, and auto-moving content with no visible pause control. The render gate looks for infinite animations that still run under `reducedMotion: 'reduce'`.
 - **Replace with.** Decorative motion gated behind `@media (prefers-reduced-motion: no-preference)` or the `motion-safe:` variant, a global reduced-motion reset (see `assets/tailwind-v4-closed-theme.css`), and a visible pause control for anything that moves by itself.
 
 ### Color-only error state (`color-only-error-state`)

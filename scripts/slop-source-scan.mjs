@@ -413,6 +413,25 @@ function topAttrs(attrs) {
   }
   return out;
 }
+/**
+ * The value of one attribute without its quotes and braces: "" when it has none, undefined when the tag lacks the attribute.
+ * Knows HTML, JSX, Vue's `:name` and `v-bind:name`, and Svelte's `{name}`.
+ */
+function attrValue(attrs, name) {
+  const braces = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+  const attr = new RegExp(String.raw`(${braces})|([^\s=/>"'{}]+)(?:\s*=\s*("[^"]*"|'[^']*'|${braces}|[^\s"'{}>]+))?`, "g");
+  for (const [, shorthand, key, value = ""] of attrs.matchAll(attr)) {
+    if (shorthand?.slice(1, -1).trim() === name) return name;
+    if (key?.toLowerCase().replace(/^(?:v-bind)?:/, "") !== name) continue;
+    let out = value;
+    for (let prev = null; prev !== out; ) {
+      prev = out;
+      out = out.replace(/^(["'`])(.*)\1$/s, "$2").replace(/^\{(.*)\}$/s, "$1").trim();
+    }
+    return out;
+  }
+  return undefined;
+}
 const stripTags = (s) => s.replace(/<[^>]*>/g, " ").replace(/\{[^{}]*\}/g, " ").replace(/\s+/g, " ").trim();
 
 const UTILITY_WORDS = new Set(
@@ -1334,9 +1353,13 @@ const FILE_DETECTORS = [
     for (const m of f.find(/\balt\s*=\s*\{?["'](?:image|img|photo|picture|pic|hero(?: image)?|screenshot|banner|graphic|placeholder|logo|icon|(?:image|picture|photo) of [^"']*)["']/gi)) emit(id, m.index, `generic alt text: ${m[0]}`);
   }),
   D("untrapped-or-obscured-focus", (f, emit) => {
-    if (f.has(/<dialog\b|showModal|focus-trap|FocusTrap|FocusScope|@radix-ui|react-aria|@headlessui|@ark-ui|\binert\b|popover\s*=/)) return;
+    if (f.has(/<dialog\b|showModal|focus-trap|FocusTrap|FocusScope|@radix-ui|react-aria|@headlessui|@ark-ui|\binert\b/)) return;
     for (const tag of f.tags) {
-      if (/^(?:div|section|aside)$/.test(tag.name) && /role\s*=\s*["'](?:dialog|alertdialog)["']|aria-modal\s*=/.test(tag.attrs)) emit("untrapped-or-obscured-focus", tag.index, `hand-rolled dialog with no focus trap: ${tagEvidence(tag)}`);
+      if (!/^(?:div|section|aside)$/.test(tag.name)) continue;
+      const modal = (attrValue(tag.attrs, "aria-modal") ?? "false") !== "false";
+      const dialog = /^(?:dialog|alertdialog)$/.test(attrValue(tag.attrs, "role") ?? "");
+      // A popover doesn't trap focus, and needs to only when it claims to be modal.
+      if (modal || (dialog && attrValue(tag.attrs, "popover") === undefined)) emit("untrapped-or-obscured-focus", tag.index, `hand-rolled dialog with no focus trap: ${tagEvidence(tag)}`);
     }
   }),
   D("unconditional-motion", (f, emit, ctx) => {
